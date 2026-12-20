@@ -1,0 +1,927 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
+<title>حوّلها | بوابة تحويل الملفات العربية</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><meta name="theme-color" content="#e5322d"><meta name="color-scheme" content="light"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="حوّلها"><link rel="apple-touch-icon" href="icons/icon.svg"><link rel="icon" href="icons/icon.svg">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>body{font-family:system-ui,Tahoma;background:#f4f8ff;color:#0a2540;margin:0}header{background:linear-gradient(135deg,#0a2540,#0b63ce);color:#fff;padding:28px}main{max-width:1100px;margin:auto;padding:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 20px #0001}button{background:#0b63ce;color:#fff;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;font-size:16px}button:disabled{opacity:.5}input,select{padding:10px;border:1px solid #bcd;border-radius:9px;width:100%;box-sizing:border-box;margin:5px 0}.cats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.cat{padding:9px 16px;border-radius:99px;background:#e8f1ff;color:#0a2540;font-weight:bold;cursor:pointer;border:2px solid transparent}.cat.on{background:#0b63ce;color:#fff}.tool{cursor:pointer;text-align:right}.tool .ic{font-size:34px;display:block;margin-bottom:8px}.tool h3{margin:4px 0}.tool p{color:#456;font-size:14px;margin:0;line-height:1.6}.tool:hover{outline:2px solid #38bdf8}.badge{background:#e0f2fe;padding:4px 10px;border-radius:99px}#status{white-space:pre-wrap;background:#fff7d6;border:2px solid #f59e0b;padding:14px;border-radius:12px;margin:14px 0;font-weight:bold;position:sticky;top:8px;z-index:50}.spin{display:inline-block;width:16px;height:16px;border:3px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-inline-end:8px}@keyframes sp{to{transform:rotate(360deg)}}.tool.sel{outline:3px solid #16a34a;background:#f0fdf4}.small{color:#456;font-size:14px}.steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.step{flex:1;min-width:130px;text-align:center;padding:12px;border-radius:12px;background:#e8f1ff;color:#456;font-weight:bold}.step.on{background:#0b63ce;color:#fff}.step.done{background:#16a34a;color:#fff}#barWrap{background:#dbeafe;border-radius:99px;height:22px;overflow:hidden}#bar{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#0b63ce);transition:width .3s}#resultCard{display:none;text-align:center;border:2px solid #16a34a}#successModal{display:none;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(10,37,64,.72);z-index:9999;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}#successModal.show{display:flex!important}#doneBar{display:none;position:fixed;right:12px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9998;background:#16a34a;color:#fff;border-radius:16px;padding:16px;font-size:20px;font-weight:bold;box-shadow:0 12px 35px #0007;width:calc(100% - 24px)}#doneBar.show{display:block!important}#successBox{background:#fff;border-radius:20px;padding:30px 24px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px #0006}#successBox .ok{font-size:56px}#modalDl{background:#16a34a;font-size:22px;padding:16px 28px;width:100%}#modalClose{background:#e8f1ff;color:#0a2540;width:100%;margin-top:10px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tab{padding:9px 16px;border-radius:99px;background:#e8f1ff;color:#0a2540;font-weight:bold;cursor:pointer;border:2px solid transparent}.tab.on{background:#0b63ce;color:#fff}.req{border:1px solid #cfe3ff;border-radius:12px;padding:12px;margin:8px 0;background:#f8fbff}.warn{background:#fff7d6;border:2px solid #f59e0b;padding:12px;border-radius:12px}.ok{background:#f0fdf4;border:2px solid #16a34a;padding:12px;border-radius:12px}label{font-weight:bold;display:block;margin-top:8px}.eye{position:relative}.eye button{position:absolute;inset-inline-end:4px;top:9px;padding:6px 10px;background:#e8f1ff;color:#0a2540}:root{color-scheme:light only}
+html{background:#f4f8ff}
+body{background:#f4f8ff!important;color:#0a2540!important}
+header{color:#ffffff!important}header h1,header p{color:#ffffff!important}
+.badge{background:#e0f2fe!important;color:#0a2540!important}
+main{color:#0a2540}
+h1,h2,h3,label{color:#0a2540}
+.card{background:#ffffff!important;color:#0a2540!important}
+.small,.tool p{color:#334e68!important}
+#status{background:#fff7d6!important;color:#5b3a00!important}
+input,select,textarea{background:#ffffff!important;color:#0a2540!important;-webkit-text-fill-color:#0a2540;border:1.5px solid #7aa7d9!important;font-size:16px}
+input::placeholder,textarea::placeholder{color:#5b7a99!important;-webkit-text-fill-color:#5b7a99;opacity:1}
+button{color:#ffffff}
+.tab,.cat{background:#e8f1ff;color:#0a2540}
+.tab.on,.cat.on{background:#0b63ce;color:#ffffff}
+.step{background:#e8f1ff;color:#334e68}
+.step.on{background:#0b63ce;color:#ffffff}
+.step.done{background:#16a34a;color:#ffffff}
+.req{background:#f8fbff!important;color:#0a2540!important;border-color:#9fc3ee}
+.warn{background:#fff7d6!important;color:#5b3a00!important}
+.ok{background:#f0fdf4!important;color:#14532d!important}
+#successBox{background:#ffffff!important;color:#0a2540!important}
+.eye button{background:#e8f1ff!important;color:#0a2540!important}
+#barTxt{color:#0a2540;font-weight:bold}
+
+/* ===== v5: reference design (red iLovePDF-like, Cairo, workspace, dropzone) ===== */
+:root{color-scheme:light only;--brand:#e5322d;--brand-d:#c81e1e;--ink:#1e293b;--mut:#475569;--line:#e2e8f0}
+html{background:#f8fafc!important}
+body{font-family:'Cairo',system-ui,Tahoma,sans-serif!important;background:#f8fafc!important;color:var(--ink)!important}
+header{background:#ffffff!important;color:var(--ink)!important;padding:14px 20px!important;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 1px 8px #0000000d}
+header .logo{font-size:26px;font-weight:900;color:var(--brand)!important;margin:0}
+header .logo span{color:var(--ink)}
+header h1,header p{color:var(--ink)!important}
+.badge{background:#fef2f2!important;color:#991b1b!important;border:1px solid #fecaca;font-weight:700}
+main{max-width:1180px;padding:18px 16px 40px}
+#hero{text-align:center;padding:34px 12px 10px}
+#hero h1{font-size:clamp(28px,6vw,44px);font-weight:900;color:var(--ink);margin:0 0 10px;line-height:1.35}
+#hero h1 b{color:var(--brand)}
+#hero p{color:var(--mut);font-size:17px;max-width:720px;margin:0 auto 14px;line-height:1.9}
+#hero .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#hero .chips span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700;color:var(--mut)}
+h1,h2,h3,label{color:var(--ink)}
+.card{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 14px #0f172a0d}
+.small,.tool p{color:var(--mut)!important}
+button{background:var(--brand);color:#fff;font-family:inherit;font-weight:800;border-radius:12px;padding:12px 20px;min-height:48px}
+button:hover{background:var(--brand-d)}
+button:disabled{opacity:.55}
+button.ghost{background:#fff!important;color:var(--ink)!important;border:1.5px solid var(--line)}
+.cats{justify-content:center;margin:16px 0}
+.cat{background:#fff!important;color:var(--mut)!important;border:1.5px solid var(--line)!important;font-family:inherit}
+.cat.on{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
+.grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:10px}.tool p{display:none}.tool h3{font-size:15px}}
+.tool{transition:transform .15s,box-shadow .15s}
+.tool:hover{transform:translateY(-3px);box-shadow:0 10px 26px #0f172a1a;outline:none}
+.tool .ic{width:52px;height:52px;border-radius:14px;display:flex!important;align-items:center;justify-content:center;font-size:28px;background:var(--cbg,#fef2f2);margin-bottom:12px}
+.tool.sel{outline:3px solid var(--brand);background:#fff7f7}
+.steps .step{background:#fff;color:var(--mut);border:1px solid var(--line)}
+.steps .step.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.steps .step.done{background:#16a34a;color:#fff}
+#status{background:#fffbeb!important;color:#713f12!important;border:1.5px solid #f59e0b;border-radius:14px}
+.tab{background:#f1f5f9!important;color:var(--ink)!important}
+.tab.on{background:var(--brand)!important;color:#fff!important}
+input,select,textarea{border:1.5px solid #cbd5e1!important;border-radius:12px;font-family:inherit;padding:12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);border-color:var(--brand)!important}
+.eye button{background:#f1f5f9!important;color:var(--ink)!important;min-height:40px}
+.req{background:#f8fafc!important;color:var(--ink)!important;border-color:var(--line)}
+#barWrap{background:#fee2e2}
+#bar{background:linear-gradient(90deg,#f87171,var(--brand))}
+#resultCard{border:2px solid #16a34a}
+#wsBar{display:none;margin:6px 0 14px}
+body.ws #wsBar{display:block}
+body.ws #hero,body.ws #toolsHead,body.ws #cats,body.ws #tools{display:none!important}
+#fileCard{display:none}
+body.ws #fileCard{display:block}
+#wsBar .wsTop{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#wsBar .wsIc{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--cbg,#fef2f2)}
+#wsBar h2{margin:0;font-size:26px;font-weight:900}
+#wsBar p{margin:2px 0 0;color:var(--mut)}
+#dropZone{border:2.5px dashed #fca5a5;background:#fff7f7;border-radius:20px;padding:38px 18px;text-align:center;cursor:pointer;margin:14px 0;transition:background .15s,border-color .15s}
+#dropZone:hover,#dropZone.over{background:#fef2f2;border-color:var(--brand)}
+#dropZone .dzIc{font-size:52px;display:block;margin-bottom:8px}
+#dropZone h3{margin:0 0 6px;font-size:20px;font-weight:800}
+#dropZone p{margin:0;color:var(--mut)}
+#dropZone .dzBtn{display:inline-block;margin-top:14px;background:var(--brand);color:#fff;font-weight:800;border-radius:12px;padding:12px 26px}
+#fileList{display:none;margin:10px 0}
+.fileRow{display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+.fileRow .fn{flex:1;font-weight:700;word-break:break-all}
+.fileRow .fs{color:var(--mut);font-size:13px;white-space:nowrap}
+.fileRow button{background:#fff!important;color:#dc2626!important;border:1.5px solid #fecaca;min-height:40px;padding:6px 12px}
+#fileActions{display:none;gap:8px;flex-wrap:wrap;margin:8px 0}
+#toasts{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));inset-inline:16px;z-index:10000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#1e293b;color:#fff;font-weight:700;border-radius:14px;padding:13px 20px;box-shadow:0 10px 30px #0004;max-width:520px;text-align:center;animation:tin .25s}
+.toast.ok{background:#15803d}.toast.err{background:#b91c1c}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+#xlPreview{display:none;margin-top:14px;overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:12px}
+#xlPreview table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+#xlPreview td,#xlPreview th{border:1px solid #e2e8f0;padding:7px 10px;text-align:right;white-space:nowrap;color:var(--ink)}
+#ocrCopy{display:none;background:#0f766e;margin-top:10px}
+#accountCard{margin-top:26px}
+#doneBar{background:#16a34a}
+
+/* ===== v6: visual text boxes on page preview ===== */
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px}
+.pageCard{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.pageWrap{position:relative;line-height:0;border:1px solid #cbd5e1;border-radius:8px;overflow:visible;background:#fff}
+.pageWrap img{width:100%;display:block;border-radius:8px}
+body.txtMode .pageWrap{cursor:crosshair;outline:3px solid #fca5a5}
+.txtTools{background:#fff7f7;border:1.5px solid #fecaca;border-radius:14px;padding:12px;margin:12px 0}
+.txtTools .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.txtTools .row label{margin:0;font-size:14px}
+.txtTools select,.txtTools input[type=color]{width:auto;margin:0;padding:8px}
+.txtTools input[type=range]{width:110px;margin:0;padding:0}
+#txtModeBtn.on{background:#15803d}
+.editOpts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.editOpts button{background:#fff!important;color:var(--ink)!important;border:1.5px solid #fecaca;flex:1;min-width:130px}
+.editOpts button.on{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)}
+#txtHint{font-weight:800;color:#991b1b}
+.txtBox{position:absolute;border:2px dashed rgba(229,50,45,.45);border-radius:8px;background:rgba(255,255,255,.35);z-index:5;box-sizing:border-box}
+.txtBox.sel{border:2.5px dashed var(--brand);background:rgba(255,255,255,.65);box-shadow:0 4px 16px #0f172a33;z-index:6}
+.txtBox textarea{width:100%;height:100%;box-sizing:border-box;background:transparent!important;border:0!important;resize:none;padding:4px 6px;line-height:1.35;font-weight:700;overflow:hidden;outline:none}
+.txtBox textarea::placeholder{color:#b91c1c!important;-webkit-text-fill-color:#b91c1c}
+.txtBar{display:none;position:absolute;top:-36px;right:0;left:0;gap:6px;align-items:center;z-index:7}
+.txtBox.low .txtBar{top:auto;bottom:-36px}
+.txtBox.sel .txtBar{display:flex}
+.txtDrag{flex:1;background:#1e293b;color:#fff;font-weight:800;font-size:13px;border-radius:9px;padding:7px 6px;cursor:move;touch-action:none;text-align:center;line-height:1.2}
+.txtBar button{min-height:32px;padding:5px 12px;font-size:14px;border-radius:9px}
+.txtOk{background:#15803d!important}
+.txtDel{background:#dc2626!important}
+.txtResize{display:none;position:absolute;bottom:-10px;right:-10px;width:24px;height:24px;background:var(--brand);border:3px solid #fff;border-radius:50%;cursor:nwse-resize;touch-action:none;z-index:7;box-shadow:0 2px 8px #0004}
+.txtBox.sel .txtResize{display:block}
+.pageBtns{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pageBtns button{min-height:42px;padding:8px 12px;font-size:14px}
+.elSvg{position:absolute;inset:0;width:100%;height:100%;z-index:4;overflow:visible;pointer-events:none}
+.elSvg .elShape{pointer-events:stroke;cursor:move}
+.elSvg .elShape.sel{stroke-dasharray:14 8}
+.elBox{position:absolute;z-index:5;box-sizing:border-box;cursor:move;touch-action:none}
+.elBox img{width:100%;height:100%;object-fit:fill;display:block;border-radius:4px}
+.elBox.sel{outline:3px dashed var(--brand);outline-offset:2px}
+.elBox .txtResize{display:none}
+.elBox.sel .txtResize{display:block}
+body.drawMode .pageWrap{cursor:crosshair;outline:3px solid #fca5a5}
+
+/* ===== v7: fullscreen page editor, toolbar above page ===== */
+#fsEditor{display:none;position:fixed;inset:0;z-index:9000;background:#e8edf3;flex-direction:column}
+#fsEditor.open{display:flex}
+#fsBar{background:#fff;border-bottom:2px solid #fecaca;padding:8px 10px calc(8px);box-shadow:0 2px 10px #0f172a22}
+#fsBar .fsRow{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:2px 0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#fsBar button{flex:0 0 auto;min-height:42px;padding:8px 12px;font-size:14px;background:#fff!important;color:var(--ink)!important;border:1.5px solid #fecaca;white-space:nowrap}
+#fsBar button.on{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)}
+#fsBar button.fsDl{background:#16a34a!important;color:#fff!important;border-color:#16a34a}
+#fsBar button.fsClose{background:#1e293b!important;color:#fff!important;border-color:#1e293b}
+#fsPageLabel{flex:0 0 auto;font-weight:900;padding:0 6px;white-space:nowrap}
+#fsHint{font-size:13px;font-weight:700;color:#991b1b;padding:2px 2px 0;white-space:nowrap;overflow-x:auto}
+#fsBar label{flex:0 0 auto;margin:0;font-size:13px;font-weight:700;white-space:nowrap}
+#fsBar select{flex:0 0 auto;width:auto;margin:0;padding:7px}
+#fsBar input[type=color]{flex:0 0 auto;width:44px;height:38px;margin:0;padding:2px}
+#fsBar input[type=range]{flex:0 0 auto;width:84px;margin:0;padding:0}
+#fsStage{flex:1;position:relative;overflow:hidden;padding:0;box-sizing:border-box;touch-action:none;background:#e8edf3}
+#fsPage{position:absolute;inset:0}
+.fsWrap{position:absolute;left:0;top:0;width:min(100%,1100px);margin:0;transform-origin:0 0;will-change:transform;touch-action:none;box-shadow:0 6px 28px #0f172a33}
+.fsWrap textarea{touch-action:auto}
+#fsStage.panMode{cursor:grab}
+#fsStage.panMode:active{cursor:grabbing}
+#fsZoomLabel{flex:0 0 auto;min-width:54px;text-align:center;font-weight:900;font-size:15px;color:#991b1b;background:#fff7f7;border:1.5px solid #fecaca;border-radius:10px;padding:9px 4px}
+.openFsBtn{background:var(--brand)!important;color:#fff!important}
+</style></head>
+<body><header><p class="logo">حوّلها<span> 📄</span></p><span class="badge" id="quota">جارٍ التحقق من الحساب…</span><span class="badge" id="pendingBadge" style="display:none;background:#dc2626!important;color:#fff!important"></span><button id="installBtn" class="ghost" style="display:none;padding:8px 14px;min-height:42px">📱 تثبيت التطبيق</button><button class="ghost" style="padding:8px 14px;min-height:42px" onclick="document.getElementById('accountCard').scrollIntoView({behavior:'smooth'})">حسابي والاشتراك</button><span class="badge">نسخة 2026-12-19-8</span></header>
+<main>
+<section id="hero"><h1>كل أدوات PDF والملفات في مكان واحد، <b>بخصوصية مطلقة</b></h1><p>حوّل وادمج واضغط وحرّر ملفاتك العربية مباشرة في متصفحك — ملفاتك لا تُرفع إلى أي خادم، وتبقى على جهازك من البداية إلى النهاية.</p><div class="chips"><span>🔒 معالجة محلية في متصفحك</span><span>🎁 5 ملفات مجانية شهرياً</span><span>⭐ اشتراك 5 ريالات شهرياً بلا حد</span><span>📱 يعمل كتطبيق على آيفون</span></div></section>
+<div class="steps" id="steps"><div class="step on">1️⃣ اختيار نوع التحويل</div><div class="step">2️⃣ اختيار الملف</div><div class="step">3️⃣ تحميل الملف</div><div class="step">4️⃣ المعالجة</div><div class="step">5️⃣ التنزيل</div></div>
+<div id="status">اختر نوع التحويل أولًا.</div>
+<div id="toolsHead" style="text-align:center"><h2 style="font-size:26px;font-weight:900;margin:18px 0 4px">اختر أداتك</h2><p class="small">15 أداة عربية في متصفحك — اختر فئة ثم أداة، وستفتح مساحة عملها مباشرة.</p></div><div class="cats" id="cats"></div><div class="grid" id="tools"></div>
+<section class="card" id="processCard" style="display:none"><h2>جارٍ المعالجة…</h2><div id="barWrap"><div id="bar"></div></div><p id="barTxt">0%</p></section>
+<section class="card" id="resultCard"><h2>✅ انتهت المعالجة</h2><p id="resultName"></p><button id="dlBtn" style="background:#16a34a;font-size:20px">⬇️ تنزيل الملف</button><br><br><button onclick="resetFlow()">تحويل ملف آخر</button><br><button id="ocrCopy" onclick="copyOcr()">📋 نسخ النص المستخرج</button><div id="xlPreview"></div></section>
+<div id="successModal" role="dialog" aria-modal="true" aria-label="نجحت العملية"><div id="successBox"><div class="ok">✅</div><h2>نجحت العملية</h2><p>انتهت المعالجة بنجاح، وملفك جاهز الآن.</p><p id="modalName" style="font-weight:bold"></p><button id="modalDl">⬇️ تنزيل الملف بعد المعالجة</button><button id="modalClose">إغلاق</button></div></div>
+<section id="wsBar"><button class="ghost" onclick="backToTools()">↩ العودة لجميع الأدوات</button>
+<div class="wsTop" style="margin-top:14px"><div class="wsIc" id="wsIc">📄</div><div><h2 id="wsTitle">الأداة</h2><p id="wsDesc"></p></div></div></section>
+<section class="card" id="fileCard"><h2 id="toolTitle">2️⃣ اختيار الملف</h2><p class="small" id="chosenTool"></p>
+<div id="dropZone" role="button" tabindex="0" aria-label="اختيار الملفات"><span class="dzIc">☁️</span><h3>اسحب الملفات وأفلتها هنا، أو انقر للاختيار</h3><p id="acceptHint">ملفاتك تُعالج في متصفحك ولا تُرفع لخادم.</p><span class="dzBtn">اختيار الملفات</span></div>
+<input type="file" id="file" multiple style="display:none">
+<div id="fileList"></div>
+<div id="fileActions"><button class="ghost" onclick="addMoreFiles()">➕ إضافة المزيد</button><button class="ghost" onclick="clearFiles()">🗑 مسح الكل</button></div>
+<label>خيار إضافي</label><select id="opt"><option value="normal">ضغط عادي / افتراضي</option><option value="medium">ضغط متوسط</option><option value="max">ضغط قصوى</option><option value="90">تدوير 90°</option><option value="180">تدوير 180°</option><option value="270">تدوير 270°</option></select>
+<input id="pages" placeholder="صفحات للتقسيم مثال 1-3,5 (اختياري)"><input id="pass" type="password" placeholder="كلمة مرور الحماية (لأداة الحماية)">
+<button id="run" onclick="run()">4️⃣ بدء المعالجة</button></section><section class="card" id="previewCard" style="display:none"><h2>معاينة المستند والتحكم بالأوراق</h2><p class="small">انقل أو احذف أو دوّر كل ورقة، وأضف نصك بالضغط على الموضع نفسه فوق الورقة، ثم نزّل الناتج.</p>
+<div class="txtTools"><h3 style="margin:0 0 10px">خيارات التعديل على ملف PDF</h3><div class="editOpts"><button id="optText" onclick="setEditMode('text')">✏️ إضافة نص</button><button id="optMove" onclick="setEditMode('move')">↔️ نقل الأوراق</button><button id="optDelete" onclick="setEditMode('delete')">🗑 حذف ورقة</button><button id="optRotate" onclick="setEditMode('rotate')">⟳ تدوير ورقة</button><button id="optImage" onclick="setEditMode('image')">🖼 إضافة صورة</button><button id="optPen" onclick="setEditMode('pen')">✍️ قلم / كتابة</button><button id="optArrow" onclick="setEditMode('arrow')">➡️ سهم</button><button id="optLine" onclick="setEditMode('line')">📏 خط</button><button id="optRect" onclick="setEditMode('rect')">▭ مستطيل</button><button id="optEllipse" onclick="setEditMode('ellipse')">◯ دائرة / تحديد</button></div>
+<div class="row"><label>لون الرسم والشكل</label><input id="elColor" type="color" value="#c81e1e"><label>السماكة</label><input id="elWidth" type="range" min="1" max="12" value="3" oninput="document.getElementById('elWidthVal').textContent=this.value"><b id="elWidthVal">3</b><button class="ghost" onclick="undoEl()">↩ تراجع</button><button class="ghost" onclick="deleteSelEl()">🗑 حذف العنصر المحدد</button></div>
+<input type="file" id="imgFile" accept="image/*" style="display:none"><span id="txtHint">اضغط «إضافة نص» ثم اضغط على الموضع الذي تريد الكتابة فيه على الورقة.</span>
+<div class="row"><label>الخط</label><select id="txtFont" onchange="applyTxtStyle()"><option value="Cairo">Cairo</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option></select><label>الحجم</label><input id="txtSize" type="range" min="10" max="42" value="18" oninput="applyTxtStyle()"><b id="txtSizeVal">18</b><label>اللون</label><input id="txtColor" type="color" value="#c81e1e" onchange="applyTxtStyle()"><label>المحاذاة</label><select id="txtAlign" onchange="applyTxtStyle()"><option value="right">يمين RTL</option><option value="center">وسط</option><option value="left">يسار</option></select></div>
+<p class="small" style="margin:8px 0 0">بعد كتابة النص: اسحبه من شريط «⠿ اسحب» لتحريكه، واسحب الدائرة الحمراء لتكبيره أو تصغيره، و✓ للتأكيد، و🗑 لحذفه. يمكنك إضافة أكثر من مربع نص على الورقة نفسها وعلى أوراق مختلفة.</p></div>
+<div id="thumbs"></div>
+<div style="margin-top:16px"><button onclick="downloadEdited()" style="background:#16a34a;font-size:18px">⬇️ تنزيل PDF بعد التعديل</button></div></section>
+<div id="fsEditor" role="dialog" aria-modal="true" aria-label="محرر الصفحة بكامل الشاشة">
+<div id="fsBar">
+<div class="fsRow"><button class="fsClose" onclick="closeFs()">✕ إغلاق والعودة للأوراق</button><button onclick="fsNav(-1)">◀ السابق</button><span id="fsPageLabel">صفحة</span><button onclick="fsNav(1)">التالي ▶</button><button class="fsDl" onclick="downloadEdited()">⬇️ تنزيل PDF بعد التعديل</button></div>
+<div class="fsRow" id="fsModes"><button data-fsmode="pan" onclick="setEditMode('pan')" aria-label="تحريك الورقة">✋ تحريك</button><button onclick="zoomFs(0.8)" aria-label="تصغير الورقة" title="تصغير">−</button><span id="fsZoomLabel">100٪</span><button onclick="zoomFs(1.25)" aria-label="تكبير الورقة" title="تكبير">+</button><button onclick="fitFs()" aria-label="ملاءمة الشاشة">⛶ ملاءمة</button><button data-fsmode="text" onclick="setEditMode('text')">✏️ إضافة نص</button><button data-fsmode="image" onclick="setEditMode('image')">🖼 صورة</button><button data-fsmode="pen" onclick="setEditMode('pen')">✍️ قلم</button><button data-fsmode="arrow" onclick="setEditMode('arrow')">➡️ سهم</button><button data-fsmode="line" onclick="setEditMode('line')">📏 خط</button><button data-fsmode="rect" onclick="setEditMode('rect')">▭ مستطيل</button><button data-fsmode="ellipse" onclick="setEditMode('ellipse')">◯ دائرة</button><button onclick="undoEl()">↩ تراجع</button><button onclick="deleteSelEl()">🗑 حذف العنصر</button><button onclick="rotatePage(fsPage)">⟳ تدوير الورقة</button><button onclick="movePage(fsPage,-1)">◀ نقل الورقة</button><button onclick="movePage(fsPage,1)">نقل الورقة ▶</button><button onclick="deletePage(fsPage)">🗑 حذف الورقة</button></div>
+<div class="fsRow"><label>لون الرسم</label><input id="fsElColor" type="color" value="#c81e1e" oninput="document.getElementById('elColor').value=this.value"><label>السماكة</label><input id="fsElWidth" type="range" min="1" max="12" value="3" oninput="document.getElementById('elWidth').value=this.value;document.getElementById('elWidthVal').textContent=this.value"><label>خط النص</label><select id="fsTxtFont" onchange="document.getElementById('txtFont').value=this.value;applyTxtStyle()"><option value="Cairo">Cairo</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option></select><label>حجم النص</label><input id="fsTxtSize" type="range" min="10" max="42" value="18" oninput="document.getElementById('txtSize').value=this.value;applyTxtStyle()"><label>لون النص</label><input id="fsTxtColor" type="color" value="#c81e1e" oninput="document.getElementById('txtColor').value=this.value;applyTxtStyle()"><label>المحاذاة</label><select id="fsTxtAlign" onchange="document.getElementById('txtAlign').value=this.value;applyTxtStyle()"><option value="right">يمين RTL</option><option value="center">وسط</option><option value="left">يسار</option></select></div>
+<div id="fsHint">اختر أداة من الشريط العلوي ثم عدّل على الورقة أسفله.</div>
+</div>
+<div id="fsStage"><div id="fsPage"></div></div>
+</div>
+<p class="small">حدود صادقة: PDF إلى Excel يكشف حدود الجدول والأعمدة والصفوف والألوان والدمج قدر المستطاع ويخرج ملفًا منسقًا RTL؛ الجداول بلا حدود مرسومة تُكشف أعمدتها من مواضع النص، والممسوحات بلا طبقة نص تحتاج OCR ومراجعة. الضغط المتوسط/القصوى يعيد رسم الصفحات صورًا فيفقد النص القابل للنسخ. الحماية تضع كلمة مرور فتح عبر تشفير المتصفح المتاح؛ إن تعذر تظهر رسالة صريحة.</p>
+<section class="card" id="accountCard"><h2>حسابي والاشتراك</h2>
+<p class="small" id="planInfo">جارٍ تحميل إعدادات الاشتراك…</p>
+<div id="authBox">
+<div class="tabs"><span class="tab on" id="tabLogin" onclick="authTab('login')">دخول</span><span class="tab" id="tabSignup" onclick="authTab('signup')">مشترك جديد</span></div>
+<div id="signupFields" style="display:none"><label>الاسم</label><input id="name" placeholder="الاسم الكامل" autocomplete="name"><label>رقم الجوال السعودي</label><input id="mobile" placeholder="05xxxxxxxx" inputmode="tel" autocomplete="tel"></div>
+<label>البريد الإلكتروني</label><input id="email" type="email" placeholder="name@example.com" autocomplete="email">
+<label>كلمة المرور (8 أحرف على الأقل)</label><div class="eye"><input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button type="button" onclick="togglePass(this)">👁️</button></div>
+<button id="authBtn" onclick="doAuth()">دخول</button>
+<button style="background:#e8f1ff;color:#0a2540" onclick="forgotPass()">نسيت كلمة المرور</button>
+<p class="small">Administrator يدخل ببريده نفسه من هنا، ويتعرف النظام عليه تلقائياً.</p>
+</div>
+<div id="userBox" style="display:none">
+<p id="userLine" style="font-weight:bold"></p><p id="subLine"></p>
+<button style="background:#dc2626" onclick="doSignOut()">خروج</button>
+<button id="notifyBtn" style="display:none;background:#16a34a" onclick="enableNotify()">🔔 تفعيل إشعارات تأكيد التحويل</button>
+<div id="payBox">
+<h3>الاشتراك الشهري</h3><p id="payInfo"></p><div id="payDetails"></div>
+<label>وسيلة الدفع التي حوّلت عليها</label><select id="payMethod"><option value="wallet">المحفظة الرقمية</option><option value="iban">الآيبان البنكي</option></select>
+<label>مرجع التحويل (اختياري)</label><input id="payRef" placeholder="رقم العملية أو آخر 4 أرقام من حسابك">
+<button id="confirmPayBtn" onclick="confirmPayment()" style="background:#16a34a;font-size:18px">✅ أكدت التحويل</button>
+<p class="small">بعد تأكيد التحويل تصلك رسالة أن التفعيل خلال نصف ساعة، ويصل Administrator إشعار ليعتمد اشتراكك شهراً كاملاً.</p>
+</div>
+<h3>طلباتي</h3><div id="myPayments"><p class="small">لا طلبات بعد.</p></div>
+</div>
+<div id="adminBox" style="display:none">
+<h3>⚙️ إعدادات Administrator</h3>
+<p class="small">بيانات الدفع التي تظهر للمشتركين تُضبط من هنا فقط، ولا تظهر أي قيمة قبل ضبطها.</p>
+<label>اسم المحفظة الرقمية</label><input id="setWalletName" placeholder="مثال: برق">
+<label>رقم المحفظة الرقمية</label><input id="setWalletNumber" placeholder="رقم الجوال المرتبط بالمحفظة">
+<label>اسم البنك</label><input id="setBankName" placeholder="اسم البنك">
+<label>الآيبان</label><input id="setIban" placeholder="SA…" dir="ltr" style="text-align:left">
+<label>اسم المستفيد</label><input id="setBeneficiary" placeholder="اسم المستفيد كما في الحساب">
+<label>عدد الملفات المجانية شهرياً قبل الاشتراك</label><input id="setFree" type="number" min="0" value="5">
+<label>سعر الاشتراك الشهري (ريال)</label><input id="setPrice" type="number" min="0" step="0.01" value="5">
+<label><input id="setAccepting" type="checkbox" style="width:auto"> استقبال طلبات الاشتراك مفعّل</label>
+<button onclick="saveSettings()">💾 حفظ الإعدادات</button>
+<h3>🔔 طلبات تأكيد التحويل المعلّقة <span id="pendingCount"></span></h3>
+<p class="small">يصلك تنبيه داخل البوابة وشارة بالعدد فور وصول طلب جديد ما دام التطبيق مفتوحاً أو مثبتاً ومفتوحاً. على آيفون لا تستطيع خطة Firebase المجانية إرسال إشعار خادم عند إغلاق التطبيق تماماً؛ افتح التطبيق لترى الطلبات المعلّقة فوراً.</p>
+<div id="pendingList"><p class="small">لا طلبات معلّقة.</p></div>
+</div>
+<p class="small" id="iosHint" style="display:none">📱 لتثبيت «حوّلها» كتطبيق على آيفون: اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».</p>
+</section>
+</main><div id="toasts"></div><button id="doneBar">✅ انتهى التحويل — اضغط لحفظ الملف</button><script>
+try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'}catch(e){}
+const CATS=[['all','الكل'],['organize','تنظيم PDF'],['from','تحويل من PDF'],['to','تحويل إلى PDF'],['improve','تحسين PDF'],['edit','تنظيم وتحرير'],['protect','حماية PDF']];
+const TOOLS=[
+['merge','دمج PDF','organize','🧩','اجمع عدة ملفات PDF في ملف واحد بالترتيب الذي تختاره.'],
+['split','تقسيم PDF','organize','✂️','استخرج صفحات محددة أو قسّم المستند إلى أجزاء.'],
+['rotate','تدوير PDF','organize','🔄','دوّر صفحات المستند 90 أو 180 أو 270 درجة.'],
+['pdf-word','PDF إلى Word','from','📝','استخرج نص المستند إلى ملف Word قابل للتعديل باتجاه عربي.'],
+['pdf-excel','PDF إلى Excel','from','📊','يكشف أعمدة الجدول وصفوفه وألوانه ودمجه من حدود PDF ويخرج Excel منسقًا RTL.'],
+['pdf-ppt','PDF إلى PowerPoint','from','📽️','حوّل كل صفحة إلى شريحة عرض تقديمي.'],
+['pdf-images','PDF إلى صور','from','🖼️','حوّل صفحات PDF إلى صور PNG داخل ملف مضغوط.'],
+['word-pdf','Word إلى PDF','to','📄','حوّل مستند Word إلى PDF سهل المشاركة والطباعة.'],
+['excel-pdf','Excel إلى PDF','to','📈','حوّل جداول Excel العربية إلى PDF مرتب الصفحات.'],
+['ppt-pdf','PowerPoint إلى PDF','to','🎞️','حوّل نصوص شرائح العرض إلى مستند PDF.'],
+['images-pdf','صور إلى PDF','to','🌄','اجمع صورك في ملف PDF واحد.'],
+['compress','ضغط PDF','improve','🗜️','صغّر حجم الملف بثلاث درجات مع الحفاظ على الجودة قدر المستطاع.'],
+['ocr','OCR عربي/إنجليزي','improve','🔍','استخرج النص من الصور والممسوحات العربية والإنجليزية.'],
+['edit','التعديل على ملف PDF','edit','✏️','خدمة مستقلة: ارفع PDF وعاين أوراقه، وأضف نصًا بالضغط على موضعه على الورقة، وانقل الأوراق واحذفها ودوّرها.'],
+['protect','حماية PDF','protect','🔒','احمِ مستندك بكلمة مرور فتح.']];
+let cat='all';
+const PALETTE=['#fef2f2','#eff6ff','#f0fdf4','#fff7ed','#faf5ff','#ecfeff','#fdf2f8','#fefce8'];
+function renderTools(){$('cats').innerHTML=CATS.map(c=>`<span class="cat${c[0]===cat?' on':''}" onclick="cat='${c[0]}';renderTools();status('عرض أدوات فئة: ${c[1]}')">${c[1]}</span>`).join('');
+$('tools').innerHTML=TOOLS.filter(t=>cat==='all'||t[2]===cat).map(t=>`<div class="card tool${t[0]===tool?' sel':''}" onclick="pick('${t[0]}','${t[1]}',this)"><span class="ic" style="--cbg:${PALETTE[TOOLS.indexOf(t)%PALETTE.length]}">${t[3]}</span><h3>${t[1]}</h3><p>${t[4]}</p></div>`).join('')}
+let tool='pdf-word';const $=id=>document.getElementById(id);
+$('tools').innerHTML=TOOLS.map(t=>`<div class="card tool" onclick="pick('${t[0]}','${t[1]}',this)"><h3>${t[1]}</h3></div>`).join('');
+let resultBlob=null,resultName='';
+function setStep(n){[...document.querySelectorAll('#steps .step')].forEach((e,i)=>{e.className='step'+(i+1<n?' done':i+1===n?' on':'')})}
+const ACCEPT={'merge':['.pdf','ملفات PDF (يمكن اختيار أكثر من ملف للدمج)'],'split':['.pdf','ملف PDF واحد'],'rotate':['.pdf','ملف PDF واحد'],'pdf-word':['.pdf','ملف PDF واحد'],'pdf-excel':['.pdf','ملف PDF واحد'],'pdf-ppt':['.pdf','ملف PDF واحد'],'pdf-images':['.pdf','ملف PDF واحد'],'word-pdf':['.docx','ملف Word بصيغة docx'],'excel-pdf':['.xlsx,.xls,.csv','ملف Excel أو CSV'],'ppt-pdf':['.pptx','ملف PowerPoint بصيغة pptx'],'images-pdf':['image/*','صور PNG أو JPG أو WebP (يمكن اختيار أكثر من صورة)'],'compress':['.pdf','ملف PDF واحد'],'ocr':['.pdf,image/*','ملف PDF أو صورة'],'edit':['.pdf','ملف PDF واحد'],'protect':['.pdf','ملف PDF واحد']};
+function pick(t,n,el){tool=t;if(t==='rotate'&&!['90','180','270'].includes($('opt').value))$('opt').value='90';if(t==='compress'&&!['normal','medium','max'].includes($('opt').value))$('opt').value='normal';document.querySelectorAll('.tool').forEach(e=>e.classList.remove('sel'));if(el)el.classList.add('sel');let meta=TOOLS.find(x=>x[0]===t)||[];$('wsTitle').textContent=n;$('wsDesc').textContent=meta[4]||'';$('wsIc').textContent=meta[3]||'📄';$('wsIc').style.setProperty('--cbg',PALETTE[TOOLS.indexOf(meta)%PALETTE.length]);let ac=ACCEPT[t]||['',''];$('file').accept=ac[0];$('acceptHint').textContent='المقبول هنا: '+ac[1]+' — وملفاتك تُعالج في متصفحك ولا تُرفع لخادم.';$('chosenTool').textContent='نوع التحويل المختار: '+n;$('toolTitle').textContent='اختيار الملف — '+n;document.body.classList.add('ws');setStep(2);status('✅ اخترت: '+n+' — الآن اسحب ملفك أو انقر منطقة الرفع لاختياره.');toast('فتحت مساحة عمل: '+n,'ok');window.scrollTo({top:0,behavior:'smooth'})}
+function backToTools(){document.body.classList.remove('ws');setStep(1);status('اختر نوع التحويل أولًا.');window.scrollTo({top:0,behavior:'smooth'})}
+function toast(msg,kind){let box=$('toasts');if(!box)return;let d=document.createElement('div');d.className='toast'+(kind?' '+kind:'');d.textContent=msg;box.appendChild(d);setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),300)},3600)}
+function resetFlow(){resultBlob=null;hideSuccess();$('doneBar').classList.remove('show');$('resultCard').style.display='none';clearFiles(true);backToTools()}
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+async function doDownload(btn){if(!resultBlob){status('⚠️ لا ملف جاهز بعد.');return}
+ /* iPhone: تنزيل blob الصامت لا يصل لمجلد التنزيلات غالبًا، فالمشاركة/الحفظ في الملفات هي الطريق الفعلي */
+ if(isIOS()&&navigator.share){try{let file=new File([resultBlob],resultName,{type:resultBlob.type||'application/octet-stream'});
+   if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({files:[file],title:resultName});
+    status('✅ انتهى التحويل وفتحت مشاركة الملف — اختر «حفظ في الملفات» ليظهر في التنزيلات.');return}}catch(e){if(e&&e.name==='AbortError'){status('✅ انتهى التحويل وملفك جاهز — اضغط زر الحفظ مرة أخرى واختر «حفظ في الملفات».');return}}}
+ let url=URL.createObjectURL(resultBlob);let a=document.createElement('a');a.href=url;a.download=resultName;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+ status(isIOS()?'✅ انتهى التحويل وفتح الملف — من زر المشاركة اختر «حفظ في الملفات».':'✅ انتهى التحويل وبدأ التنزيل — تحقق من مجلد التنزيلات.');
+ setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$('dlBtn').onclick=()=>doDownload($('dlBtn'));
+$('modalDl').onclick=()=>doDownload($('modalDl'));$('doneBar').onclick=()=>doDownload($('doneBar'));
+$('modalClose').onclick=()=>{hideSuccess();$('resultCard').scrollIntoView({behavior:'smooth'})};
+function hideSuccess(){$('successModal').classList.remove('show');$('successModal').style.display='none';document.body.style.overflow=''}
+function status(s){$('status').textContent=s}
+function busy(btn,label){if(!btn)return()=>{};let old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class=spin></span>'+label;return(ok)=>{btn.disabled=false;btn.innerHTML=old}}
+/* auth layer below */
+function safeAngle(v){let n=Number(v);return Number.isFinite(n)?((Math.round(n)%360)+360)%360:0}
+function arabicError(e){let m=String(e&&e.message||'');if(/password|encrypt/i.test(m))return 'تعذرت الحماية بكلمة المرور في هذا المتصفح، ولم يُنشأ ملف وهمي.';if(/invalid|corrupt|parse|header|xref|trailer/i.test(m))return 'تعذرت قراءة الملف؛ قد يكون تالفًا أو محميًا بكلمة مرور.';if(/memory|allocation|too large/i.test(m))return 'الملف كبير على ذاكرة المتصفح؛ جرّب ملفًا أصغر.';return 'تعذر إتمام العملية على هذا الملف.'}
+function paint(){return new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))}
+function setProgress(pct,msg){$('bar').style.width=pct+'%';$('barTxt').textContent=Math.round(pct)+'%'+(msg?' — '+msg:'');if(msg)status('جارٍ المعالجة: '+msg)}
+function download(blob,name){consumeFile();resultBlob=blob;resultName=name;clearInterval(window._prog);clearTimeout(window._watch);
+ $('processCard').style.display='none';$('resultCard').style.display='block';
+ let label=name+' — '+(blob.size/1024).toFixed(1)+' KB';$('resultName').textContent=label;$('modalName').textContent=label;
+ $('modalDl').textContent=isIOS()?'📤 حفظ الملف في الملفات / مشاركته':'⬇️ تنزيل الملف بعد المعالجة';
+ $('dlBtn').textContent=$('modalDl').textContent;$('doneBar').textContent='✅ انتهى التحويل: '+name+' — اضغط للحفظ';
+ setStep(5);status('✅ انتهى التحويل بنجاح — ملفك جاهز: '+label+(isIOS()?' اضغط زر الحفظ واختر «حفظ في الملفات».':' اضغط زر التنزيل.'));
+ let m=$('successModal');m.style.display='flex';m.classList.add('show');$('doneBar').classList.add('show');document.body.style.overflow='hidden';
+ $('ocrCopy').style.display=tool==='ocr'?'inline-block':'none';if(/\.xlsx$/i.test(name))previewExcel(blob);else{$('xlPreview').style.display='none'}toast('انتهت المعالجة وملفك جاهز ✅','ok');window.scrollTo(0,0);if(navigator.vibrate)navigator.vibrate(120)}
+async function pdfDoc(f){return pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise}
+async function pageText(p){let t=await p.getTextContent();let lines={},items=t.items.map(i=>({s:i.str,x:i.transform[4],y:Math.round(i.transform[5])}));items.forEach(i=>{(lines[i.y]=lines[i.y]||[]).push(i)});return Object.keys(lines).sort((a,b)=>b-a).map(y=>lines[y].sort((a,b)=>b.x-a.x).map(i=>i.s).join(' '))}
+async function allText(f){let d=await pdfDoc(f),out=[];for(let i=1;i<=d.numPages;i++)out.push(await pageText(await d.getPage(i)));return out}
+async function renderPage(p,scale=1.6,rotation){let v=p.getViewport({scale,rotation:rotation==null?p.rotate:rotation}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c}
+function base(f){return f.name.replace(/\.[^.]+$/,'')}
+/*PDF-EXCEL-CORE-START*/
+/* PDF -> Excel بجدول حقيقي: كشف حدود الأعمدة والصفوف من خطوط الجدول المرسومة،
+   والألوان من المستطيلات المملوءة، والنص بموضعه داخل خليته بترتيب RTL.
+   إن لم توجد خطوط جدول، تُكشف الأعمدة من تجمعات مواضع النص. */
+function xlCluster(pairs,tol){let out=[];pairs.sort((a,b)=>a[0]-b[0]).forEach(([v,len])=>{let c=out[out.length-1];if(c&&Math.abs(v-c.anchor)<=tol){c.v=(c.v*c.n+v)/(c.n+1);c.n++;c.max=Math.max(c.max,len);c.total+=len}else out.push({v,anchor:v,n:1,max:len,total:len})});return out}
+function xlBounds(page){
+ let vx=[],hy=[];
+ (page.segs||[]).forEach(s=>{let dx=Math.abs(s.x1-s.x2),dy=Math.abs(s.y1-s.y2);
+  if(dx<=0.8&&dy>=8)vx.push([(s.x1+s.x2)/2,dy]);
+  else if(dy<=0.8&&dx>=8)hy.push([(s.y1+s.y2)/2,dx])});
+ let pick=(arr,minLen)=>{if(!arr.length)return[];let cl=xlCluster(arr,1.6),mx=Math.max(...cl.map(c=>c.max));
+  return cl.filter(c=>c.max>=Math.max(minLen,mx*0.55)).map(c=>c.v)};
+ let xs=pick(vx,35).sort((a,b)=>a-b),ys=pick(hy,60).sort((a,b)=>b-a);
+ if(xs.length<3||ys.length<3){ /* لا خطوط كافية: حدود من حواف المستطيلات المملوءة */
+  let ex=[],ey=[];(page.rects||[]).forEach(r=>{if(r.w>15&&r.h>6&&r.w<page.width*0.98){ex.push([r.x,r.h],[r.x+r.w,r.h]);ey.push([r.y,r.w],[r.y+r.h,r.w])}});
+  let rx=xlCluster(ex,1.6).filter(c=>c.n>=3).map(c=>c.v).sort((a,b)=>a-b);
+  let ry=xlCluster(ey,1.6).filter(c=>c.n>=3).map(c=>c.v).sort((a,b)=>b-a);
+  if(rx.length>xs.length)xs=rx; if(ry.length>ys.length)ys=ry;}
+ let kx=[];xs.forEach(v=>{if(!kx.length||v-kx[kx.length-1]>=7)kx.push(v)});xs=kx;
+ let ky=[];ys.forEach(v=>{if(!ky.length||ky[ky.length-1]-v>=6)ky.push(v)});ys=ky;
+ return{xs,ys};
+}
+function xlIsArabic(s){return /[\u0600-\u06FF]/.test(s||'')}
+function xlJoinLine(items){
+ let ar=items.filter(i=>xlIsArabic(i.s)).length>=items.length/2;
+ let sorted=[...items].sort((a,b)=>ar?b.x-a.x:a.x-b.x),out='';
+ sorted.forEach(i=>{let t=String(i.s).trim();if(!t)return;
+  if(!out)out=t;
+  else if(/^[،.:؛%\)\]]/.test(t)||/[\(\[]$/.test(out))out+=t;
+  else out+=' '+t});
+ return out.replace(/\s+/g,' ').trim();
+}
+function xlFixArabic(s){return s.replace(/\s+([\u064B-\u0652])/g,'$1')
+ .replace(/اإل/g,'الإ').replace(/األ/g,'الأ').replace(/الالئ/g,'اللائ')
+ .replace(/صالحي/g,'صلاحي').replace(/كالء/g,'كلاء').replace(/لالست/g,'للاست').replace(/(^|\s)الئحة/g,'$1اللائحة').replace(/الُم فَّو ض/g,'المفوَّض').replace(/المفَّو ض/g,'المفوَّض')}
+function xlCellText(items){
+ if(!items.length)return'';
+ let lines=[];[...items].sort((a,b)=>b.cy-a.cy).forEach(i=>{
+  let L=lines.find(l=>Math.abs(l.y-i.cy)<=Math.max(3,(i.h||8)*0.7));
+  if(L)L.items.push(i);else lines.push({y:i.cy,items:[i]})});
+ lines.sort((a,b)=>b.y-a.y);
+ return xlFixArabic(lines.map(l=>xlJoinLine(l.items)).filter(Boolean).join(' ').replace(/\s+/g,' ').trim());
+}
+function xlFillAt(page,cx,cy){
+ let best=null,bestArea=1e18;
+ (page.rects||[]).forEach(r=>{if(cx>=r.x-1&&cx<=r.x+r.w+1&&cy>=r.y-1&&cy<=r.y+r.h+1){
+  let a=r.w*r.h;if(a<bestArea){bestArea=a;best=r}}});
+ return best?best.fill:null;
+}
+function xlLum(hex){if(!hex)return 1;let n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)/255}
+function xlMakeCell(v,fill,items,colW){
+ let dark=fill&&xlLum(fill)<0.45;
+ let h=items.length?Math.max(...items.map(i=>i.h||8)):8;
+ let bold=dark||items.some(i=>/bold/i.test(i.font||''));
+ let num=/^-?\d+(\.\d+)?$/.test(v)?Number(v):null;
+ return{v:num!==null?num:v,fill:fill||null,color:dark?'FFFFFF':null,bold,
+  size:Math.max(10,Math.min(14,Math.round(h*1.5))),
+  align:(v.length<=18||num!==null)?'center':(xlIsArabic(v)?'right':'left')};
+}
+function xlExtractGrid(page){
+ let{xs,ys}=xlBounds(page);
+ if(xs.length<3||ys.length<3)return null;
+ let cols=xs.length-1,rowsN=ys.length-1;
+ let items=(page.items||[]).filter(i=>String(i.s).trim()).map(i=>({...i,cx:i.x+(i.w||0)/2,cy:i.y+(i.h||8)*0.35}));
+ let cellItems=Array.from({length:rowsN},()=>Array.from({length:cols},()=>[])),outside=[];
+ items.forEach(i=>{
+  let c=xs.findIndex((x,k)=>k<cols&&i.cx>=x-2&&i.cx<=xs[k+1]+2);
+  let r=ys.findIndex((y,k)=>k<rowsN&&i.cy<=y+2&&i.cy>=ys[k+1]-2);
+  if(c>=0&&r>=0)cellItems[r][c].push(i);else outside.push(i)});
+ let rows=[];
+ for(let r=0;r<rowsN;r++){
+  let texts=cellItems[r].map(xlCellText),cells=[];
+  for(let c=0;c<cols;c++){
+   let cx=(xs[c]+xs[c+1])/2,cy=(ys[r]+ys[r+1])/2;
+   cells.push(xlMakeCell(texts[c],xlFillAt(page,cx,cy),cellItems[r][c],xs[c+1]-xs[c]))}
+  /* دمج أفقي: مستطيل مملوء يمتد عبر أعمدة ولا نص إلا في جزء منه (عنوان/ترويسة مجموعة) */
+  let merges=[];
+  (page.rects||[]).forEach(rc=>{
+   if(rc.y>ys[r+1]+2||rc.y+rc.h<ys[r]-2||(rc.y+rc.h)-(ys[r+1])< (ys[r]-ys[r+1])*0.7)return;
+   let c0=xs.findIndex(x=>Math.abs(x-rc.x)<=2.5),c1=xs.findIndex(x=>Math.abs(x-(rc.x+rc.w))<=2.5);
+   if(c0<0||c1<=c0+1)return;
+   let withText=[];for(let c=c0;c<c1;c++)if(texts[c])withText.push(c);
+   if(withText.length===1||(withText.length>1&&xlLum(rc.fill)<0.45&&withText.length<=Math.ceil((c1-c0)/2)))merges.push([c0,c1-1])});
+  merges.sort((a,b)=>a[0]-b[0]);
+  let used=new Set(),finalCells=[];
+  for(let c=0;c<cols;c++){
+   if(used.has(c)){finalCells.push(null);continue}
+   let m=merges.find(m=>m[0]===c&&![...Array(m[1]-m[0]+1).keys()].some(k=>used.has(c+k)));
+   if(m){for(let k=m[0];k<=m[1];k++)used.add(k);
+    let parts=cells.slice(m[0],m[1]+1).filter(x=>x.v!=='');let src=parts[parts.length-1]||cells[m[0]];src={...src,v:parts.length>1?parts.map(x=>x.v).reverse().join(' '):src.v};
+    finalCells.push({...src,span:m[1]-m[0]+1,align:'center'});
+    for(let k=m[0]+1;k<=m[1];k++)finalCells.push(null);c=m[1];
+   }else finalCells.push(cells[c])}
+  /* ترتيب RTL: العمود الأيمن أولًا */
+  let segs=[];for(let c=0;c<cols;c++){let cell=finalCells[c];if(cell)segs.push(cell)}
+  let rtlCells=[];segs.reverse().forEach(cell=>{rtlCells.push(cell);for(let k=1;k<(cell.span||1);k++)rtlCells.push(null)})
+  rows.push({height:Math.max(18,(ys[r]-ys[r+1])*1.15),cells:rtlCells});
+ }
+ let colWidths=[];for(let c=cols-1;c>=0;c--)colWidths.push(Math.max(6,Math.min(48,(xs[c+1]-xs[c])/5.5)));
+ /* نص فوق الجدول أو تحته داخل عرضه: صفوف عنوان مدمجة */
+ let titleRows=[],footRows=[],sideItems=[];
+ let outLines={};
+ outside.forEach(i=>{let key=Math.round(i.cy/4);(outLines[key]=outLines[key]||[]).push(i)});
+ Object.values(outLines).sort((a,b)=>b[0].cy-a[0].cy).forEach(line=>{
+  let cx=line.reduce((s,i)=>s+i.cx,0)/line.length,cy=line[0].cy;
+  if(cx>=xs[0]-15&&cx<=xs[xs.length-1]+15){
+   let txt=xlCellText(line);if(!txt)return;
+   let fill=xlFillAt(page,cx,cy);
+   let cell=xlMakeCell(txt,fill,line,200);cell.span=cols;cell.align='center';cell.bold=true;
+   let row={height:24,cells:[cell,...Array(cols-1).fill(null)]};
+   if(cy>ys[0])titleRows.push(row);else footRows.push(row);
+  }else sideItems.push(...line)});
+ rows=rows.filter(r=>r.cells.some(c=>c&&c.v!==''));
+ return{colWidths,rows:[...titleRows,...rows,...footRows],sideItems,gridRows:rowsN};
+}
+function xlFallback(page){
+ let items=(page.items||[]).filter(i=>String(i.s).trim()).map(i=>({...i,cx:i.x+(i.w||0)/2,cy:i.y+(i.h||8)*0.35}));
+ if(!items.length)return null;
+ let ar=items.filter(i=>xlIsArabic(i.s)).length>=items.length/2;
+ /* أعمدة من تجمعات الحافة اليمنى (RTL) أو اليسرى */
+ let edges=xlCluster(items.map(i=>[ar?i.x+(i.w||0):i.x,1]),7).filter(c=>c.n>=2).map(c=>c.v).sort((a,b)=>ar?b-a:a-b);
+ if(edges.length<2)edges=[ar?Math.max(...items.map(i=>i.x+i.w)):Math.min(...items.map(i=>i.x))];
+ if(edges.length>14)edges=edges.slice(0,14);
+ let lines=[];[...items].sort((a,b)=>b.cy-a.cy).forEach(i=>{
+  let L=lines.find(l=>Math.abs(l.y-i.cy)<=Math.max(3,(i.h||8)*0.7));
+  if(L)L.items.push(i);else lines.push({y:i.cy,items:[i]})});
+ lines.sort((a,b)=>b.y-a.y);
+ let rows=lines.map((l,ri)=>{
+  let cells=edges.map(()=>[]);
+  l.items.forEach(i=>{let e=ar?i.x+(i.w||0):i.x,best=0,bd=1e9;
+   edges.forEach((x,k)=>{let d=Math.abs(x-e);if(d<bd){bd=d;best=k}});cells[best].push(i)});
+  return{height:20,cells:cells.map((ci,c)=>{
+   let cell=xlMakeCell(xlCellText(ci),ri===0?'0B63CE':(ri%2?'F1F5F9':null),ci,80);
+   if(ri===0){cell.color='FFFFFF';cell.bold=true}return cell})}});
+ let colWidths=edges.map((_,c)=>{let mx=Math.max(8,...rows.map(r=>String(r.cells[c].v).length));return Math.min(48,mx+2)});
+ return{colWidths,rows,sideItems:[]};
+}
+function xlRowSig(row){return row.cells.map(c=>c?String(c.v):'').join('|')}
+function pagesToSheets(pages){
+ let sheets=[],sideAll=[];
+ pages.forEach(page=>{
+  let g=xlExtractGrid(page)||xlFallback(page);if(!g)return;
+  sideAll.push(...(g.sideItems||[]));
+  let last=sheets[sheets.length-1];
+  let same=last&&last.colWidths.length===g.colWidths.length&&
+   last.colWidths.every((w,i)=>Math.abs(w-g.colWidths[i])<=Math.max(2,w*0.3));
+  if(same){
+   let headSigs=new Set(last.rows.slice(0,4).map(xlRowSig));
+   let add=g.rows.filter((r,i)=>!(i<4&&headSigs.has(xlRowSig(r))&&xlRowSig(r).replace(/\|/g,'')));
+   last.rows.push(...add);
+  }else sheets.push({name:'جدول '+(sheets.length+1),colWidths:g.colWidths,rows:g.rows});
+ });
+ sheets.forEach((s,i)=>{
+  let title=s.rows.find(r=>r.cells[0]&&r.cells[0].span>=s.colWidths.length-1&&String(r.cells[0].v).length>3);
+  if(title){let t=String(title.cells[0].v).split('(')[0].trim();s.name=(t.length>=4?t:String(title.cells[0].v)).slice(0,31)}
+  /* ارتفاع الصف بحسب طول النص وعرض العمود حتى لا يُقصّ */
+  s.rows.forEach(r=>{let need=r.height||20;
+   r.cells.forEach((c,ci)=>{if(!c||typeof c.v!=='string')return;
+    let w=s.colWidths.slice(ci,ci+(c.span||1)).reduce((a,b)=>a+b,0);
+    let lines=Math.ceil(c.v.length/Math.max(6,w*0.95));
+    need=Math.max(need,Math.min(90,lines*15+4))});
+   r.height=need});
+ });
+ if(sideAll.length>4){
+  let lines={};sideAll.forEach(i=>{let k=Math.round(i.cy/4);(lines[k]=lines[k]||[]).push(i)});
+  let rows=Object.values(lines).sort((a,b)=>b[0].cy-a[0].cy)
+   .map(l=>({height:20,cells:[xlMakeCell(xlCellText(l),null,l,200)]}))
+   .filter(r=>r.cells[0].v);
+  if(rows.length)sheets.push({name:'نص خارج الجدول',colWidths:[90],rows});
+ }
+ if(!sheets.length)sheets.push({name:'النص',colWidths:[90],rows:[{height:20,cells:[xlMakeCell('لا نص قابل للاستخراج في هذا الملف',null,[],200)]}]});
+ return sheets;
+}
+function xlEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function xlColName(n){let s='';n++;while(n>0){let m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s}
+function buildXlsxFiles(sheets){
+ let fonts=[{name:'Calibri',size:11}],fills=[null,null],borders=[null],xfs=[{font:0,fill:0,border:0,align:'right'}];
+ let fontId=f=>{let k=fonts.findIndex(x=>x.size===f.size&&!!x.bold===!!f.bold&&x.color===f.color);
+  if(k<0){fonts.push(f);k=fonts.length-1}return k};
+ let fillId=hex=>{if(!hex)return 0;let k=fills.indexOf(hex);if(k<0){fills.push(hex);k=fills.length-1}return k};
+ let xfId=cell=>{let f=fontId({name:'Calibri',size:cell.size||11,bold:!!cell.bold,color:cell.color||null});
+  let fl=fillId(cell.fill),al=cell.align||'right';
+  let k=xfs.findIndex(x=>x.font===f&&x.fill===fl&&x.align===al);
+  if(k<0){xfs.push({font:f,fill:fl,border:1,align:al});k=xfs.length-1}return k};
+ let usedNames=new Set();
+ sheets.forEach(s=>{let n=(s.name||'جدول').replace(/[\\\/\?\*\[\]:]/g,' ').trim().slice(0,31)||'جدول';
+  let base=n,i=2;while(usedNames.has(n))n=(base.slice(0,28)+' '+(i++));usedNames.add(n);s.name=n});
+ let files={};
+ files['[Content_Types].xml']='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+  sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+
+  '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+ files['_rels/.rels']='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+ files['xl/workbook.xml']='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+  sheets.map((s,i)=>`<sheet name="${xlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>';
+ files['xl/_rels/workbook.xml.rels']='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+  sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+
+  `<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ sheets.forEach((s,si)=>{
+  let merges=[],rowsXml='';
+  /* تجميد عند نهاية الترويسة الداكنة/العنوان، بحد أقصى 4 صفوف */
+  let freeze=0;for(let r=0;r<Math.min(4,s.rows.length);r++){
+   let cs=s.rows[r].cells.filter(Boolean),dk=cs.filter(c=>c.bold||(c.fill&&xlLum(c.fill)<0.45)).length;if(cs.length&&(dk>=cs.length/2||cs[0].span>=s.colWidths.length-1))freeze=r+1;else break}
+  s.rows.forEach((row,ri)=>{
+   let cells='';
+   row.cells.forEach((cell,ci)=>{
+    if(!cell)return;
+    if(cell.span>1)merges.push(xlColName(ci)+(ri+1)+':'+xlColName(ci+cell.span-1)+(ri+1));
+    let ref=xlColName(ci)+(ri+1),st=xfId(cell);
+    if(typeof cell.v==='number')cells+=`<c r="${ref}" s="${st}"><v>${cell.v}</v></c>`;
+    else if(cell.v!=='')cells+=`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xlEsc(cell.v)}</t></is></c>`;
+    else cells+=`<c r="${ref}" s="${st}"/>`});
+   rowsXml+=`<row r="${ri+1}" ht="${(row.height||20).toFixed(1)}" customHeight="1">${cells}</row>`});
+  let cols=s.colWidths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w.toFixed(1)}" customWidth="1"/>`).join('');
+  let filter=freeze>0&&s.colWidths.length>2?`<autoFilter ref="A${freeze}:${xlColName(s.colWidths.length-1)}${s.rows.length}"/>`:'';
+  files[`xl/worksheets/sheet${si+1}.xml`]='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+   '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+   '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'+
+   `<sheetViews><sheetView workbookViewId="0" rightToLeft="1">${freeze?`<pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews>`+
+   `<sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${rowsXml}</sheetData>`+
+   (merges.length?`<mergeCells count="${merges.length}">`+merges.map(m=>`<mergeCell ref="${m}"/>`).join('')+'</mergeCells>':'')+
+   filter+'<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>';
+ });
+ files['xl/styles.xml']='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+  `<fonts count="${fonts.length}">`+fonts.map(f=>`<font>${f.bold?'<b/>':''}<sz val="${f.size}"/>${f.color?`<color rgb="FF${f.color}"/>`:''}<name val="Calibri"/></font>`).join('')+'</fonts>'+
+  `<fills count="${fills.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>`+
+  fills.slice(2).map(h=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${h}"/><bgColor rgb="FF${h}"/></patternFill></fill>`).join('')+'</fills>'+
+  '<borders count="2"><border/><border><left style="thin"><color rgb="FFB6C2D2"/></left><right style="thin"><color rgb="FFB6C2D2"/></right><top style="thin"><color rgb="FFB6C2D2"/></top><bottom style="thin"><color rgb="FFB6C2D2"/></bottom></border></borders>'+
+  `<cellXfs count="${xfs.length}">`+xfs.map(x=>`<xf numFmtId="0" fontId="${x.font}" fillId="${x.fill}" borderId="${x.border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${x.align}" vertical="center" wrapText="1" readingOrder="2"/></xf>`).join('')+'</cellXfs></styleSheet>';
+ return files;
+}
+/*PDF-EXCEL-CORE-END*/
+async function pdfPageData(f){
+ let doc=await pdfDoc(f),pages=[],OPS=pdfjsLib.OPS||{};
+ let opName={};Object.keys(OPS).forEach(k=>opName[OPS[k]]=k);
+ let mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+ let pt=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+ let hex=(r,g,b)=>[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round((v>1?v/255:v)*255))).toString(16).padStart(2,'0')).join('').toUpperCase();
+ for(let pi=1;pi<=doc.numPages;pi++){
+  if(window.setProgress){setProgress(10+75*(pi-1)/doc.numPages,'قراءة الصفحة '+pi+' من '+doc.numPages);await paint()}
+  let page=await doc.getPage(pi),vp=page.getViewport({scale:1});
+  let tc=await page.getTextContent();
+  let items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:i.height||Math.abs(i.transform[3])||8,font:i.fontName||''}));
+  let rects=[],segs=[];
+  try{
+   let ops=await page.getOperatorList(),ctm=[1,0,0,1,0,0],stack=[],fill='FFFFFF',path=[];
+   for(let k=0;k<ops.fnArray.length;k++){
+    let name=opName[ops.fnArray[k]],args=ops.argsArray[k]||[];
+    if(name==='save')stack.push({ctm:[...ctm],fill});
+    else if(name==='restore'){let s=stack.pop();if(s){ctm=s.ctm;fill=s.fill}}
+    else if(name==='transform')ctm=mul(ctm,args);
+    else if(name==='setFillRGBColor')fill=hex(args[0],args[1],args[2]);
+    else if(name==='setFillGray')fill=hex(args[0],args[0],args[0]);
+    else if(name==='setFillColor'&&args.length>=3)fill=hex(args[0],args[1],args[2]);
+    else if(name==='constructPath'){
+     path=[];let sub=args[0]||[],coords=args[1]||[],ci=0,cur=null;
+     sub.forEach(sop=>{let sn=opName[sop];
+      if(sn==='moveTo'){cur=pt(ctm,coords[ci],coords[ci+1]);ci+=2}
+      else if(sn==='lineTo'){let p=pt(ctm,coords[ci],coords[ci+1]);ci+=2;if(cur)path.push({seg:[cur[0],cur[1],p[0],p[1]]});cur=p}
+      else if(sn==='rectangle'){let x=coords[ci],y=coords[ci+1],w=coords[ci+2],h=coords[ci+3];ci+=4;
+       let a=pt(ctm,x,y),b=pt(ctm,x+w,y+h);
+       path.push({rect:{x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])}})}
+      else if(sn==='curveTo')ci+=6;else if(sn==='curveTo2'||sn==='curveTo3')ci+=4;
+     });
+    }
+    else if(/^(fill|eoFill|fillStroke|eoFillStroke|closeFillStroke|closeEOFillStroke)$/.test(name||'')){
+     path.forEach(p=>{if(p.rect)rects.push({...p.rect,fill})});
+     if(/Stroke/.test(name))path.forEach(p=>{if(p.seg)segs.push({x1:p.seg[0],y1:p.seg[1],x2:p.seg[2],y2:p.seg[3]})});
+     path=[];
+    }
+    else if(/^(stroke|closeStroke)$/.test(name||'')){
+     path.forEach(p=>{if(p.seg)segs.push({x1:p.seg[0],y1:p.seg[1],x2:p.seg[2],y2:p.seg[3]})});path=[];
+    }
+    else if(name==='endPath'||name==='clip'||name==='eoClip')path=[];
+   }
+  }catch(e){/* بلا خطوط/ألوان: يكشف النص الأعمدة */}
+  pages.push({width:vp.width,height:vp.height,items,rects,segs});
+ }
+ return pages;
+}
+async function pdfToExcelBlob(f){
+ let pages=await pdfPageData(f);setProgress(88,'بناء جدول Excel المنسق');await paint();let sheets=pagesToSheets(pages);setProgress(96,'تجهيز ملف Excel للتنزيل');await paint();let files=buildXlsxFiles(sheets),zip=new JSZip();
+ Object.keys(files).forEach(k=>zip.file(k,files[k]));
+ return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function htmlToPdf(html,name){let d=document.createElement('div');d.dir='rtl';d.style.cssText='position:fixed;top:0;right:0;width:794px;padding:36px;background:#fff;color:#111;font-family:Tahoma,Arial;z-index:-1;opacity:.01;pointer-events:none';d.innerHTML='<style>table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:right}h2{color:#0b63ce}</style>'+html;document.body.appendChild(d);await new Promise(r=>setTimeout(r,80));let c=await html2canvas(d,{scale:1.5,backgroundColor:'#ffffff'});d.remove();let pdf=new jspdf.jsPDF('p','mm','a4'),pageH=Math.floor(c.width*297/210),y=0,first=true;while(y<c.height){let slice=document.createElement('canvas');slice.width=c.width;slice.height=Math.min(pageH,c.height-y);slice.getContext('2d').fillStyle='#fff';slice.getContext('2d').fillRect(0,0,slice.width,slice.height);slice.getContext('2d').drawImage(c,0,y,c.width,slice.height,0,0,c.width,slice.height);if(!first)pdf.addPage();first=false;pdf.addImage(slice.toDataURL('image/jpeg',.92),'JPEG',0,0,210,slice.height*210/c.width);y+=pageH}download(pdf.output('blob'),name)}
+async function run(){if(!gateCheck())return;let needLibs={'pdf-excel':['pdfjsLib','JSZip'],'pdf-word':['pdfjsLib'],'pdf-ppt':['pdfjsLib','PptxGenJS'],'pdf-images':['pdfjsLib','JSZip'],'excel-pdf':['XLSX','jspdf','html2canvas'],'word-pdf':['mammoth','jspdf','html2canvas'],'ppt-pdf':['JSZip','jspdf','html2canvas'],'ocr':['Tesseract']}[tool]||['PDFLib'];
+ let missing=needLibs.filter(k=>typeof window[k]==='undefined');
+ if(missing.length){status('⚠️ مكتبة هذه الأداة لم تُحمّل بعد. تحقق من الاتصال ثم حدّث الصفحة وحاول مجددًا.');$('status').scrollIntoView({behavior:'smooth'});return}let fs=[...$('file').files];if(!fs.length){status('⚠️ اختر ملفًا أولًا من الخطوة 2.');$('file').scrollIntoView({behavior:'smooth',block:'center'});return}let ext=(fs[0].name.split('.').pop()||'').toLowerCase(),need={'excel-pdf':['xlsx','xls','csv'],'word-pdf':['docx'],'ppt-pdf':['pptx'],'images-pdf':['png','jpg','jpeg','webp']}[tool];if(need&&!need.includes(ext)){status('⚠️ هذا الملف .'+ext+' لا يناسب الأداة المختارة. اختر ملف '+need.join(' أو ')+'.');return}if(tool.startsWith('pdf-')||['compress','merge','split','rotate','protect'].includes(tool)){if(ext!=='pdf'){status('⚠️ هذه الأداة تحتاج ملف PDF، والملف المختار .'+ext+'.');return}}$('run').disabled=true;$('run').innerHTML='<span class=spin></span>جارٍ المعالجة…';$('resultCard').style.display='none';$('processCard').style.display='block';setStep(4);$('processCard').scrollIntoView({behavior:'smooth',block:'center'});status('جارٍ المعالجة في متصفحك…');let prog=5;setProgress(5,'بدأت المعالجة في متصفحك');window._prog=setInterval(()=>{prog=Math.min(90,prog+3);if(prog<90)setProgress(prog)},700);window._watch=setTimeout(()=>status('⏳ ما زالت المعالجة تعمل على جوالك، لم تتوقف. انتظر قليلًا، وإن طالت جدًا جرّب ملفًا أصغر.'),45000);
+try{let f=fs[0];
+if(tool==='merge'){let out=await PDFLib.PDFDocument.create();for(let x of fs){let d=await PDFLib.PDFDocument.load(await x.arrayBuffer());(await out.copyPages(d,d.getPageIndices())).forEach(p=>out.addPage(p))}download(new Blob([await out.save()],{type:'application/pdf'}),'merged.pdf')}
+else if(tool==='split'||tool==='rotate'||tool==='protect'){let d=await PDFLib.PDFDocument.load(await f.arrayBuffer());
+ if(tool==='rotate'){let deg=[90,180,270].includes(Number($('opt').value))?Number($('opt').value):90;d.getPages().forEach(p=>p.setRotation(PDFLib.degrees(safeAngle(safeAngle(p.getRotation()&&p.getRotation().angle)+deg))));download(new Blob([await d.save()],{type:'application/pdf'}),base(f)+'-rotated.pdf')}
+ else if(tool==='split'){let spec=$('pages').value.trim(),idx=[];if(spec)spec.split(',').forEach(s=>{let[a,b]=s.split('-').map(Number);for(let i=a;i<=(b||a);i++)idx.push(i-1)});else idx=d.getPageIndices();let out=await PDFLib.PDFDocument.create();(await out.copyPages(d,idx.filter(i=>i>=0&&i<d.getPageCount()))).forEach(p=>out.addPage(p));download(new Blob([await out.save()],{type:'application/pdf'}),base(f)+'-split.pdf')}
+ else{let pw=$('pass').value;if(!pw)throw Error('أدخل كلمة مرور الحماية.');if(!d.encrypt)throw Error('تشفير PDF غير متاح في مكتبة المتصفح الحالية؛ لم يُنشأ ملف وهمي.');await d.encrypt({userPassword:pw,ownerPassword:pw});download(new Blob([await d.save()],{type:'application/pdf'}),base(f)+'-protected.pdf')}}
+else if(tool==='compress'){let level=['normal','medium','max'].includes($('opt').value)?$('opt').value:'normal';if(level==='normal'){let d=await PDFLib.PDFDocument.load(await f.arrayBuffer());download(new Blob([await d.save({useObjectStreams:true})],{type:'application/pdf'}),base(f)+'-compressed.pdf')}
+ else{let src=await pdfDoc(f),out=await PDFLib.PDFDocument.create(),scale=level==='max'?1.1:1.6,q=level==='max'?.45:.7;for(let i=1;i<=src.numPages;i++){let c=await renderPage(await src.getPage(i),scale),jpg=await out.embedJpg(await(await fetch(c.toDataURL('image/jpeg',q))).arrayBuffer()),p=out.addPage([595,842]);p.drawImage(jpg,{x:0,y:0,width:595,height:842})}download(new Blob([await out.save()],{type:'application/pdf'}),base(f)+'-compressed-'+level+'.pdf')}}
+else if(tool==='pdf-images'){let d=await pdfDoc(f),z=new JSZip();for(let i=1;i<=d.numPages;i++){let c=await renderPage(await d.getPage(i));z.file('page-'+i+'.png',await(await fetch(c.toDataURL('image/png'))).blob())}download(await z.generateAsync({type:'blob'}),base(f)+'-images.zip')}
+else if(tool==='images-pdf'){let out=await PDFLib.PDFDocument.create();for(let x of fs){let b=await x.arrayBuffer(),img=x.type.includes('png')?await out.embedPng(b):await out.embedJpg(b),p=out.addPage([595,842]),s=Math.min(555/img.width,802/img.height);p.drawImage(img,{x:(595-img.width*s)/2,y:(842-img.height*s)/2,width:img.width*s,height:img.height*s})}download(new Blob([await out.save()],{type:'application/pdf'}),'images.pdf')}
+else if(tool==='pdf-word'){let pages=await allText(f),html='<html dir="rtl"><body>'+pages.map(p=>p.map(l=>'<p>'+l+'</p>').join('')+'<hr>').join('')+'</body></html>';download(new Blob(['\ufeff'+html],{type:'application/msword'}),base(f)+'.doc')}
+else if(tool==='pdf-excel'){status('جارٍ كشف أعمدة الجدول وصفوفه وألوانه من حدود PDF…');download(await pdfToExcelBlob(f),base(f)+'.xlsx')}
+else if(tool==='pdf-ppt'){let d=await pdfDoc(f),ppt=new PptxGenJS();ppt.rtlMode=true;for(let i=1;i<=d.numPages;i++){let c=await renderPage(await d.getPage(i),1.4),s=ppt.addSlide();s.addImage({data:c.toDataURL('image/jpeg',.85),x:0,y:0,w:10,h:5.63})}download(await ppt.write({outputType:'blob'}),base(f)+'.pptx')}
+else if(tool==='word-pdf'){let r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});await htmlToPdf(r.value,base(f)+'.pdf')}
+else if(tool==='excel-pdf'){let wb=XLSX.read(await f.arrayBuffer());let html=wb.SheetNames.map(n=>'<h2>'+n+'</h2>'+XLSX.utils.sheet_to_html(wb.Sheets[n])).join('<hr>');await htmlToPdf(html,base(f)+'.pdf')}
+else if(tool==='ppt-pdf'){let z=await JSZip.loadAsync(f),slides=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(),html='';for(let n of slides){let x=await z.file(n).async('string'),txt=[...x.matchAll(/<a:t>([^<]+)<\/a:t>/g)].map(m=>m[1]).join(' ');html+='<section style="page-break-after:always"><p>'+txt+'</p></section>'}await htmlToPdf(html||'<p>لا نص في العرض</p>',base(f)+'.pdf')}
+else if(tool==='edit'){clearTimeout(window._watch);status('استخدم معاينة الأوراق أسفل: اضغط «✏️ إضافة نص» ثم اضغط على الموضع الذي تريد الكتابة فيه على الورقة، ثم نزّل PDF المعدّل.');$('previewCard').scrollIntoView({behavior:'smooth'});$('processCard').style.display='none'}else if(tool==='ocr'){let src=f;if(f.type.includes('pdf')){let d=await pdfDoc(f),c=await renderPage(await d.getPage(1),2);src=await(await fetch(c.toDataURL('image/png'))).blob()}let r=await Tesseract.recognize(src,'ara+eng');download(new Blob([r.data.text],{type:'text/plain;charset=utf-8'}),base(f)+'-ocr.txt')}
+$('bar').style.width='100%';$('barTxt').textContent='100%'}catch(e){clearTimeout(window._watch);$('processCard').style.display='none';hideSuccess();setStep(3);status('⚠️ '+( /[\u0600-\u06FF]/.test(e.message||'')?e.message:arabicError(e))+'\nجرّب ملفًا أصغر أو أداة أخرى، أو حدّث الصفحة وحاول مجددًا.')}finally{clearInterval(window._prog);$('run').disabled=false;$('run').innerHTML='4️⃣ بدء المعالجة'}}
+
+let editFile=null,editPages=[],fsPage=null,fsZoom=1,fsTx=0,fsTy=0,fsFitW=0,fsFitH=0,fsPointers=new Map(),fsPinch=null,fsPanDrag=null,fsSuppressUntil=0,textMode=false,editMode='none',selText=null,textSeq=0,selEl=null,elHistory=[],pendingImg=null,drawing=null;
+function escT(x){return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clamp01(v){return Math.max(0,Math.min(1,v))}
+let previewToken=0;
+$('file').addEventListener('change',async()=>{let f=$('file').files[0];if(f){setStep(3);status('تم تحميل الملف: '+f.name+' — راجع الخيارات ثم بدء المعالجة.')}else setStep(2);if(!f||!f.type.includes('pdf')){$('previewCard').style.display='none';return}let token=++previewToken;editFile=f;selText=null;selEl=null;elHistory=[];status('جارٍ عرض أوراق المستند…');let d=await pdfDoc(f);if(token!==previewToken)return;let pages=[];for(let i=1;i<=Math.min(d.numPages,20);i++){let c=await renderPage(await d.getPage(i),.7);if(token!==previewToken)return;pages.push({idx:i-1,rot:0,ratio:c.width/Math.max(1,c.height),img:c.toDataURL('image/jpeg',.78),texts:[],els:[]});await paint()}editPages=pages;drawThumbs();status('ظهرت معاينة الأوراق ('+d.numPages+' ورقة). اضغط «⛶ فتح بكامل الشاشة» على الورقة التي تريد تعديلها، وستظهر أدوات التنسيق في شريط أعلى الورقة.')});
+function setEditMode(mode){if(!editPages.length)return status('⚠️ ارفع ملف PDF أولاً لتظهر أوراقه، ثم اختر خيار التعديل.');
+ if(mode==='text'&&editMode==='text')mode='none';
+ editMode=mode;textMode=(mode==='text');document.body.classList.toggle('txtMode',textMode);
+ document.body.classList.toggle('drawMode',['pen','arrow','line','rect','ellipse','image'].includes(mode));let _st=$('fsStage');if(_st)_st.classList.toggle('panMode',mode==='pan');
+ ['Text','Move','Delete','Rotate','Image','Pen','Arrow','Line','Rect','Ellipse'].forEach(k=>{let b=$('opt'+k);if(b)b.classList.toggle('on',editMode===k.toLowerCase())});document.querySelectorAll('[data-fsmode]').forEach(b=>b.classList.toggle('on',b.dataset.fsmode===editMode));
+ let hints={text:'👆 وضع «إضافة نص» يعمل: اضغط على الموضع الذي تريد الكتابة فيه على الورقة، وسيظهر مربع نص هناك.',move:'↔️ وضع «نقل الأوراق»: استخدم زري «◀ نقل» و«نقل ▶» أسفل كل ورقة لتبديل ترتيبها.',delete:'🗑 وضع «حذف ورقة»: اضغط على الورقة التي تريد حذفها من الناتج، وسيطلب تأكيداً قبل الحذف.',rotate:'⟳ وضع «تدوير ورقة»: اضغط على الورقة لتدويرها 90°، ومربعات نصها تدور معها.',pan:'✋ وضع «تحريك»: اسحب الورقة بإصبعك لتحريكها، أو قرّب بإصبعين للتكبير والتصغير. اختر أداة تعديل للعودة للكتابة والرسم.',image:'🖼 وضع «إضافة صورة»: اضغط على الموضع الذي تريد وضع الصورة فيه على الورقة، ثم اختر الصورة من جهازك.',pen:'✍️ وضع «قلم / كتابة»: اكتب أو ارسم بإصبعك أو الفأرة على الورقة مباشرة.',arrow:'➡️ وضع «سهم»: اسحب على الورقة من بداية السهم إلى رأسه.',line:'📏 وضع «خط»: اسحب على الورقة من بداية الخط إلى نهايته.',rect:'▭ وضع «مستطيل»: اسحب على الورقة لرسم مستطيل حول ما تريد تحديده.',ellipse:'◯ وضع «دائرة / تحديد»: اسحب على الورقة لرسم دائرة حول ما تريد تحديده.',none:'اختر خياراً من خيارات التعديل على ملف PDF: إضافة نص، إضافة صورة، قلم/كتابة، سهم، خط، مستطيل، دائرة، نقل الأوراق، حذف ورقة، أو تدوير ورقة.'};
+ $('txtHint').textContent=hints[mode];let fh=$('fsHint');if(fh)fh.textContent=hints[mode];status(hints[mode]);
+ if(mode!=='none'&&fsPage===null)$('thumbs').scrollIntoView({behavior:'smooth',block:'start'})}
+function toggleTextMode(){setEditMode('text')}
+function txtDefaults(){return{font:$('txtFont').value,sizeFrac:(+$('txtSize').value||18)/612,color:$('txtColor').value,align:$('txtAlign').value}}
+function applyTxtStyle(){$('txtSizeVal').textContent=$('txtSize').value;if(!selText)return;Object.assign(selText.text,txtDefaults());drawThumbs();let ta=document.querySelector('#fsEditor .txtBox.sel textarea')||document.querySelector('.txtBox.sel textarea');if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}
+function syncTxtTools(t){$('txtFont').value=t.font;$('txtSize').value=Math.round(t.sizeFrac*612);$('txtSizeVal').textContent=$('txtSize').value;$('txtColor').value=t.color;$('txtAlign').value=t.align;if($('fsTxtFont')){$('fsTxtFont').value=t.font;$('fsTxtSize').value=$('txtSize').value;$('fsTxtColor').value=t.color;$('fsTxtAlign').value=t.align}}
+function selectText(page,text,focus){selText={page:page,text:text};syncTxtTools(text);drawThumbs();if(focus){let ta=document.querySelector('#fsEditor .txtBox.sel textarea')||document.querySelector('.txtBox.sel textarea');if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}}
+function createTextAt(i,fx,fy){let d=txtDefaults(),w=.52,h=.10;let t={id:++textSeq,x:clamp01(fx-w/2),y:clamp01(fy-.035),w:w,h:h,text:'',font:d.font,sizeFrac:d.sizeFrac,color:d.color,align:d.align};t.x=Math.min(t.x,1-t.w);t.y=Math.min(t.y,1-t.h);editPages[i].texts.push(t);elHistory.push({page:editPages[i],kind:'text',id:t.id});selectText(editPages[i],t,true);status('✏️ ظهر مربع النص في الموضع الذي ضغطته على ورقة '+(editPages[i].idx+1)+'. اكتب نصك داخله، واسحبه من الشريط إن أردت تحريكه، ثم اضغط ✓.')}
+function confirmText(i,id){let t=editPages[i].texts.find(x=>x.id===id);if(!t)return;if(!t.text.trim()){editPages[i].texts=editPages[i].texts.filter(x=>x.id!==id);selText=null;drawThumbs();status('حُذف مربع النص الفارغ.');return}selText=null;drawThumbs();status('✅ ثبت النص على ورقة '+(editPages[i].idx+1)+' في موضعه الظاهر، وسيظهر في PDF عند التنزيل. لإضافة نص آخر اضغط على موضع جديد في الورقة.')}
+function deleteText(i,id){if(!confirm('حذف مربع النص هذا من الورقة؟'))return;editPages[i].texts=editPages[i].texts.filter(x=>x.id!==id);if(selText&&selText.text.id===id)selText=null;drawThumbs();status('حُذف مربع النص.')}
+function fitTextSizes(){document.querySelectorAll('.txtBox').forEach(box=>{let wrap=box.closest('.pageWrap'),ta=box.querySelector('textarea');if(wrap&&ta)ta.style.fontSize=Math.max(9,wrap.clientWidth*(+box.dataset.sizefrac))+'px'})}
+window.addEventListener('resize',fitTextSizes);
+function pageInner(p,i,hi){return `<img src="${hi&&p.hiImg&&p.hiRot===p.rot?p.hiImg:p.img}" alt="ورقة ${p.idx+1}">${elsSvg(p)}${(p.els||[]).filter(e=>e.type==='image').map(e=>`<div class="elBox${selEl&&selEl.el===e?' sel':''}" data-page="${i}" data-id="${e.id}" style="left:${e.x*100}%;top:${e.y*100}%;width:${e.w*100}%;height:${e.h*100}%"><img src="${e.src}" alt="صورة مضافة"><div class="txtResize" title="اسحب لتغيير الحجم"></div></div>`).join('')}${(p.texts||[]).map(t=>`<div class="txtBox${selText&&selText.text===t?' sel':''}${t.y<.08?' low':''}" data-page="${i}" data-id="${t.id}" data-sizefrac="${t.sizeFrac}" style="left:${t.x*100}%;top:${t.y*100}%;width:${t.w*100}%;height:${t.h*100}%"><div class="txtBar"><span class="txtDrag">⠿ اسحب لتحريك النص</span><button type="button" class="txtOk" title="تأكيد النص">✓</button><button type="button" class="txtDel" title="حذف النص">🗑</button></div><textarea dir="rtl" placeholder="اكتب نصك هنا…" style="font-family:${escT(t.font)};color:${escT(t.color)};-webkit-text-fill-color:${escT(t.color)};text-align:${t.align}">${escT(t.text)}</textarea><div class="txtResize" title="اسحب لتغيير الحجم"></div></div>`).join('')}`}
+function drawThumbs(){$('previewCard').style.display='block';
+ $('thumbs').innerHTML=editPages.map((p,i)=>`<div class="pageCard"><div class="pageWrap" data-page="${i}">${pageInner(p,i)}</div><div style="margin-top:8px;font-weight:800">ورقة ${p.idx+1} — ${p.rot}°${(p.texts&&p.texts.length)||(p.els&&p.els.length)?' — '+((p.texts||[]).length+(p.els||[]).length)+' عنصر تعديل':''}</div><div class="pageBtns"><button class="openFsBtn" onclick="openFs(${i})">⛶ فتح بكامل الشاشة والتعديل</button><button class="ghost" onclick="movePage(${i},-1)">◀ نقل</button><button class="ghost" onclick="movePage(${i},1)">نقل ▶</button><button class="ghost" onclick="rotatePage(${i})">تدوير ⟳</button><button style="background:#dc2626" onclick="deletePage(${i})">حذف الورقة</button></div></div>`).join('')||'<p>لا أوراق متبقية.</p>';
+ renderFs();bindPageEvents();requestAnimationFrame(fitTextSizes)}
+function openFs(i){if(!editPages[i])return;fsPage=i;fsZoom=1;document.body.style.overflow='hidden';renderFs();bindPageEvents();bindFsStage();requestAnimationFrame(()=>{fsLayout(true);fitTextSizes()});status('⛶ فتحت ورقة '+(editPages[i].idx+1)+' بكامل الشاشة. كبّر بزر «+ تكبير» أو بقرص إصبعين، وحرّك بأداة «✋ تحريك»، ثم اختر أداة التعديل وضع ملاحظتك في موضعها الدقيق.')}
+function closeFs(){fsPage=null;let ed=$('fsEditor');if(ed)ed.classList.remove('open');document.body.style.overflow='';drawThumbs();status('عدت إلى قائمة الأوراق. تعديلاتك محفوظة على الأوراق، ونزّل PDF بعد التعديل متى انتهيت.');$('previewCard').scrollIntoView({behavior:'smooth'})}
+function fsNav(d){if(fsPage===null)return;let n=fsPage+d;if(n<0||n>=editPages.length){status(d<0?'هذه أول ورقة.':'هذه آخر ورقة.');return}fsPage=n;selText=null;selEl=null;fsZoom=1;renderFs();bindPageEvents();requestAnimationFrame(()=>{fsLayout(true);fitTextSizes()});status('صفحة '+(n+1)+' من '+editPages.length+' (ورقة '+(editPages[n].idx+1)+') بملاءمة الشاشة 100٪.')}
+function renderFs(){let ed=$('fsEditor');if(!ed)return;if(fsPage===null||!editPages[fsPage]){ed.classList.remove('open');return}
+ ed.classList.add('open');let p=editPages[fsPage];
+ $('fsPageLabel').textContent='صفحة '+(fsPage+1)+' من '+editPages.length+' — ورقة '+(p.idx+1);
+ $('fsPage').innerHTML=`<div class="pageWrap fsWrap" data-page="${fsPage}" style="--ar:${p.ratio||.707}">${pageInner(p,fsPage,true)}</div>`;
+ document.querySelectorAll('[data-fsmode]').forEach(b=>b.classList.toggle('on',b.dataset.fsmode===editMode));
+ let st=$('fsStage');if(st)st.classList.toggle('panMode',editMode==='pan');
+ fsLayout(false);ensureFsHiRes(p)}
+function fsClamp(){let stage=$('fsStage');if(!stage||!fsFitW)return;let sw=stage.clientWidth,sh=stage.clientHeight,w=fsFitW*fsZoom,h=fsFitH*fsZoom;
+ fsTx=w<=sw?(sw-w)/2:Math.min(24,Math.max(sw-w-24,fsTx));
+ fsTy=h<=sh?(sh-h)/2:Math.min(24,Math.max(sh-h-24,fsTy))}
+function fsApply(){let wrap=document.querySelector('#fsEditor .fsWrap');if(wrap)wrap.style.transform='translate('+fsTx+'px,'+fsTy+'px) scale('+fsZoom+')';
+ let lb=$('fsZoomLabel');if(lb)lb.textContent=Math.round(fsZoom*100)+'٪'}
+function fsLayout(reset){let stage=$('fsStage'),wrap=document.querySelector('#fsEditor .fsWrap');if(!stage||!wrap||fsPage===null||!editPages[fsPage])return;
+ let p=editPages[fsPage],ratio=p.ratio||.707,sw=stage.clientWidth,sh=stage.clientHeight;if(!sw||!sh)return;
+ fsFitW=Math.min(sw-12,(sh-12)*ratio,1100);fsFitH=fsFitW/ratio;wrap.style.width=fsFitW+'px';
+ if(reset){fsZoom=1;fsTx=(sw-fsFitW)/2;fsTy=(sh-fsFitH)/2}
+ fsClamp();fsApply()}
+function zoomFs(factor,cx,cy){if(fsPage===null)return status('افتح ورقة بكامل الشاشة أولاً ثم كبّرها.');
+ let stage=$('fsStage'),nz=Math.max(1,Math.min(4,fsZoom*factor));
+ if(Math.abs(nz-fsZoom)<.001){status(fsZoom>=4?'وصلت لأقصى تكبير 400٪. حرّك الورقة بأداة «✋ تحريك» أو بإصبعين.':'الورقة بملاءمة الشاشة 100٪.');return}
+ if(cx==null){cx=stage.clientWidth/2;cy=stage.clientHeight/2}
+ fsTx=cx-(cx-fsTx)*(nz/fsZoom);fsTy=cy-(cy-fsTy)*(nz/fsZoom);fsZoom=nz;fsClamp();fsApply();
+ status('🔍 تكبير الورقة '+Math.round(fsZoom*100)+'٪. حرّكها بأداة «✋ تحريك» أو بإصبعين، ثم اختر أداة التعديل وضع ملاحظتك بدقة.')}
+function fitFs(){if(fsPage===null)return;fsLayout(true);status('⛶ عادت الورقة لملاءمة الشاشة 100٪.')}
+async function ensureFsHiRes(p){if(!p||!editFile||(p.hiImg&&p.hiRot===p.rot)||p.hiBusy)return;p.hiBusy=true;let rot=p.rot;
+ try{let d=await pdfDoc(editFile),pg=await d.getPage(p.idx+1),vp=pg.getViewport({scale:1,rotation:(pg.rotate+rot)%360});
+  let target=Math.min(2400,Math.max(1400,(fsFitW||400)*4)),scale=Math.min(4,target/Math.max(1,vp.width));
+  let c=await renderPage(pg,scale,(pg.rotate+rot)%360);
+  if(p.rot===rot){p.hiImg=c.toDataURL('image/jpeg',.85);p.hiRot=rot;
+   let img=document.querySelector('#fsEditor .fsWrap > img');if(img&&fsPage!==null&&editPages[fsPage]===p)img.src=p.hiImg}
+ }catch(e){}finally{p.hiBusy=false}}
+function bindFsStage(){let stage=$('fsStage');if(!stage||stage.dataset.boundZoom)return;stage.dataset.boundZoom='1';
+ stage.addEventListener('pointerdown',e=>{if(fsPage===null)return;fsPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fsPointers.size===2){if(drawing){let dp=editPages[drawing.page];if(dp)dp.els=dp.els.filter(x=>x.id!==drawing.el.id);drawing=null;drawThumbs()}
+   let pts=[...fsPointers.values()],r=stage.getBoundingClientRect();
+   fsPinch={d:Math.max(10,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),mx:(pts[0].x+pts[1].x)/2-r.left,my:(pts[0].y+pts[1].y)/2-r.top,z:fsZoom,tx:fsTx,ty:fsTy};
+   fsPanDrag=null;e.preventDefault();e.stopPropagation()}
+  else if(editMode==='pan'){fsPanDrag={x:e.clientX,y:e.clientY,tx:fsTx,ty:fsTy,moved:false};e.preventDefault();e.stopPropagation()}},true);
+ stage.addEventListener('pointermove',e=>{if(!fsPointers.has(e.pointerId))return;fsPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fsPinch&&fsPointers.size>=2){let pts=[...fsPointers.values()],r=stage.getBoundingClientRect();
+   let d=Math.max(10,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),mx=(pts[0].x+pts[1].x)/2-r.left,my=(pts[0].y+pts[1].y)/2-r.top;
+   let nz=Math.max(1,Math.min(4,fsPinch.z*d/fsPinch.d));
+   fsTx=mx-((fsPinch.mx-fsPinch.tx)/fsPinch.z)*nz;fsTy=my-((fsPinch.my-fsPinch.ty)/fsPinch.z)*nz;fsZoom=nz;fsClamp();fsApply();
+   e.preventDefault();e.stopPropagation()}
+  else if(fsPanDrag){let dx=e.clientX-fsPanDrag.x,dy=e.clientY-fsPanDrag.y;if(Math.hypot(dx,dy)>3)fsPanDrag.moved=true;
+   fsTx=fsPanDrag.tx+dx;fsTy=fsPanDrag.ty+dy;fsClamp();fsApply();e.preventDefault();e.stopPropagation()}},true);
+ let end=e=>{fsPointers.delete(e.pointerId);
+  if(fsPinch&&fsPointers.size<2){fsPinch=null;fsSuppressUntil=Date.now()+450;status('🔍 تكبير الورقة '+Math.round(fsZoom*100)+'٪.')}
+  if(fsPanDrag){if(fsPanDrag.moved)fsSuppressUntil=Date.now()+450;fsPanDrag=null}};
+ stage.addEventListener('pointerup',end,true);stage.addEventListener('pointercancel',end,true);
+ stage.addEventListener('click',e=>{if(Date.now()<fsSuppressUntil||editMode==='pan'){e.preventDefault();e.stopPropagation()}},true);
+ stage.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)||fsPage===null)return;e.preventDefault();
+  let r=stage.getBoundingClientRect();zoomFs(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ stage.addEventListener('dblclick',e=>{if(!['none','pan'].includes(editMode))return;let r=stage.getBoundingClientRect();
+  if(fsZoom>1.05)fitFs();else zoomFs(2,e.clientX-r.left,e.clientY-r.top)});
+ window.addEventListener('resize',()=>{if(fsPage!==null)fsLayout(false)})}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fsPage!==null)closeFs()});
+function bindPageEvents(){
+ document.querySelectorAll('.pageWrap').forEach(wrap=>{if(wrap.dataset.bound)return;wrap.dataset.bound='1';let i=+wrap.dataset.page;
+  wrap.addEventListener('click',e=>{if(['pen','arrow','line','rect','ellipse'].includes(editMode))return;if(e.target.closest('.txtBox'))return;let r=wrap.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+   if(editMode==='text')createTextAt(i,fx,fy);else if(editMode==='image'){pendingImg={page:i,fx:fx,fy:fy};$('imgFile').click()}else if(editMode==='delete')deletePage(i);else if(editMode==='rotate')rotatePage(i);else if(editMode==='move')status('↔️ لنقل ورقة '+(editPages[i].idx+1)+' استخدم زري «◀ نقل» و«نقل ▶» أسفلها.');else if(fsPage===null){openFs(i)}else{selText=null;selEl=null;drawThumbs();status('اختر أداة من الشريط العلوي أعلى الورقة: إضافة نص، صورة، قلم، سهم، خط، مستطيل، أو دائرة، ثم عدّل على الورقة.')}})});
+ document.querySelectorAll('.pageWrap').forEach(wrap=>{if(wrap.dataset.boundDraw)return;wrap.dataset.boundDraw='1';let i=+wrap.dataset.page;
+  wrap.addEventListener('pointerdown',e=>{if(!['pen','arrow','line','rect','ellipse'].includes(editMode))return;if(e.target.closest('.elBox'))return;e.preventDefault();let r=wrap.getBoundingClientRect(),fx=clamp01((e.clientX-r.left)/r.width),fy=clamp01((e.clientY-r.top)/r.height);
+   let el={id:++textSeq,type:editMode,color:$('elColor').value,widthFrac:(+$('elWidth').value||3)/612,x1:fx,y1:fy,x2:fx,y2:fy,points:editMode==='pen'?[[fx,fy]]:null};
+   editPages[i].els.push(el);drawing={page:i,el:el,wrap:wrap};try{wrap.setPointerCapture(e.pointerId)}catch(err){}drawThumbs()});
+  wrap.addEventListener('pointermove',e=>{if(!drawing||drawing.page!==i)return;let r=wrap.getBoundingClientRect(),fx=clamp01((e.clientX-r.left)/r.width),fy=clamp01((e.clientY-r.top)/r.height),el=drawing.el;
+   if(el.type==='pen'){let last=el.points[el.points.length-1];if(Math.hypot(fx-last[0],fy-last[1])>.003)el.points.push([fx,fy])}else{el.x2=fx;el.y2=fy}
+   let svg=wrap.querySelector('.elSvg');if(svg)svg.outerHTML=elsSvg(editPages[i]);bindShapeEvents()});
+  wrap.addEventListener('pointerup',e=>{if(!drawing||drawing.page!==i)return;let el=drawing.el;drawing=null;
+   let tiny=el.type==='pen'?el.points.length<2:Math.hypot(el.x2-el.x1,el.y2-el.y1)<.01;
+   if(tiny){editPages[i].els=editPages[i].els.filter(x=>x.id!==el.id);status('لم يُرسم شيء؛ اسحب على الورقة لرسم '+({pen:'بالقلم',arrow:'السهم',line:'الخط',rect:'المستطيل',ellipse:'الدائرة'}[el.type]||'العنصر')+'.')}
+   else{elHistory.push({page:editPages[i],kind:'el',id:el.id});selEl={page:editPages[i],el:el};status('✅ رُسم العنصر على ورقة '+(editPages[i].idx+1)+' في موضعه الظاهر، وسيظهر في PDF عند التنزيل. لحذفه اضغط «حذف العنصر المحدد» أو «تراجع».')}
+   drawThumbs()})});
+ bindShapeEvents();
+ document.querySelectorAll('.elBox').forEach(box=>{if(box.dataset.bound)return;box.dataset.bound='1';let i=+box.dataset.page,id=+box.dataset.id,el=editPages[i].els.find(x=>x.id===id);if(!el)return;let wrap=box.closest('.pageWrap');
+  box.addEventListener('pointerdown',e=>{if(e.target.closest('.txtResize'))return;e.preventDefault();e.stopPropagation();selEl={page:editPages[i],el:el};selText=null;drawThumbs();let nb=box.closest('#fsEditor')?document.querySelector('#fsEditor .elBox.sel'):document.querySelector('.elBox.sel');if(!nb)return;let r=wrap.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=el.x,oy=el.y;try{nb.setPointerCapture(e.pointerId)}catch(err){}
+   let mv=ev=>{el.x=Math.max(0,Math.min(1-el.w,ox+(ev.clientX-sx)/r.width));el.y=Math.max(0,Math.min(1-el.h,oy+(ev.clientY-sy)/r.height));nb.style.left=(el.x*100)+'%';nb.style.top=(el.y*100)+'%'};
+   let up=()=>{nb.removeEventListener('pointermove',mv);nb.removeEventListener('pointerup',up);status('نُقلت الصورة إلى موضعها الجديد على الورقة.')};
+   nb.addEventListener('pointermove',mv);nb.addEventListener('pointerup',up)});
+  let rz=box.querySelector('.txtResize');
+  rz.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();let r=wrap.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ow=el.w,oh=el.h,asp=oh/ow;try{rz.setPointerCapture(e.pointerId)}catch(err){}
+   let mv=ev=>{el.w=Math.max(.06,Math.min(1-el.x,ow+(ev.clientX-sx)/r.width));el.h=Math.min(1-el.y,el.w*asp);box.style.width=(el.w*100)+'%';box.style.height=(el.h*100)+'%'};
+   let up=()=>{rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up);status('غُيّر حجم الصورة كما تراه على الورقة.')};
+   rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up)})});
+ document.querySelectorAll('.txtBox').forEach(box=>{if(box.dataset.bound)return;box.dataset.bound='1';let i=+box.dataset.page,id=+box.dataset.id,t=editPages[i].texts.find(x=>x.id===id);if(!t)return;let wrap=box.closest('.pageWrap'),ta=box.querySelector('textarea');
+  ta.addEventListener('input',()=>{t.text=ta.value});
+  ta.addEventListener('focus',()=>{if(!selText||selText.text!==t)selectText(editPages[i],t,false)});
+  box.querySelector('.txtOk').addEventListener('click',e=>{e.stopPropagation();t.text=ta.value;confirmText(i,id)});
+  box.querySelector('.txtDel').addEventListener('click',e=>{e.stopPropagation();deleteText(i,id)});
+  let drag=box.querySelector('.txtDrag');
+  drag.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!selText||selText.text!==t)selectText(editPages[i],t,false);let r=wrap.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=t.x,oy=t.y;try{drag.setPointerCapture(e.pointerId)}catch(err){}
+   let mv=ev=>{t.x=Math.max(0,Math.min(1-t.w,ox+(ev.clientX-sx)/r.width));t.y=Math.max(0,Math.min(1-t.h,oy+(ev.clientY-sy)/r.height));box.style.left=(t.x*100)+'%';box.style.top=(t.y*100)+'%'};
+   let up=()=>{drag.removeEventListener('pointermove',mv);drag.removeEventListener('pointerup',up);status('نُقل النص إلى موضعه الجديد على الورقة، وسيظهر هناك في PDF.')};
+   drag.addEventListener('pointermove',mv);drag.addEventListener('pointerup',up)});
+  let rz=box.querySelector('.txtResize');
+  rz.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();let r=wrap.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ow=t.w,oh=t.h;try{rz.setPointerCapture(e.pointerId)}catch(err){}
+   let mv=ev=>{t.w=Math.max(.15,Math.min(1-t.x,ow+(ev.clientX-sx)/r.width));t.h=Math.max(.05,Math.min(1-t.y,oh+(ev.clientY-sy)/r.height));box.style.width=(t.w*100)+'%';box.style.height=(t.h*100)+'%'};
+   let up=()=>{rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up);status('غُيّر حجم مربع النص كما تراه على الورقة.')};
+   rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up)});
+ })}
+
+function elsSvg(p){let shapes=(p.els||[]).filter(e=>e.type!=='image').map(e=>{let sw=Math.max(1.5,e.widthFrac*1000),sel=selEl&&selEl.el===e?' sel':'',common=`class="elShape${sel}" data-id="${e.id}" stroke="${escT(e.color)}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+ if(e.type==='pen')return `<polyline ${common} points="${e.points.map(pt=>(pt[0]*1000)+','+(pt[1]*1000)).join(' ')}"/>`;
+ if(e.type==='line')return `<line ${common} x1="${e.x1*1000}" y1="${e.y1*1000}" x2="${e.x2*1000}" y2="${e.y2*1000}"/>`;
+ if(e.type==='arrow'){let ang=Math.atan2(e.y2-e.y1,e.x2-e.x1),hl=.045;let a1=ang+2.65,a2=ang-2.65;return `<g ${common}><line x1="${e.x1*1000}" y1="${e.y1*1000}" x2="${e.x2*1000}" y2="${e.y2*1000}"/><polyline points="${(e.x2+hl*Math.cos(a1))*1000},${(e.y2+hl*Math.sin(a1))*1000} ${e.x2*1000},${e.y2*1000} ${(e.x2+hl*Math.cos(a2))*1000},${(e.y2+hl*Math.sin(a2))*1000}"/></g>`}
+ if(e.type==='rect')return `<rect ${common} x="${Math.min(e.x1,e.x2)*1000}" y="${Math.min(e.y1,e.y2)*1000}" width="${Math.abs(e.x2-e.x1)*1000}" height="${Math.abs(e.y2-e.y1)*1000}"/>`;
+ if(e.type==='ellipse')return `<ellipse ${common} cx="${(e.x1+e.x2)/2*1000}" cy="${(e.y1+e.y2)/2*1000}" rx="${Math.abs(e.x2-e.x1)/2*1000}" ry="${Math.abs(e.y2-e.y1)/2*1000}"/>`;
+ return ''}).join('');return `<svg class="elSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none">${shapes}</svg>`}
+function bindShapeEvents(){document.querySelectorAll('.elShape').forEach(sh=>{if(sh.dataset.bound)return;sh.dataset.bound='1';
+ sh.addEventListener('pointerdown',e=>{if(['pen','arrow','line','rect','ellipse','image','text'].includes(editMode))return;let wrap=sh.closest('.pageWrap'),i=+wrap.dataset.page,id=+sh.dataset.id,el=editPages[i].els.find(x=>x.id===id);if(!el)return;e.preventDefault();e.stopPropagation();selEl={page:editPages[i],el:el};selText=null;drawThumbs();
+  let r=wrap.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,snap=JSON.parse(JSON.stringify(el));
+  let mv=ev=>{let dx=(ev.clientX-sx)/r.width,dy=(ev.clientY-sy)/r.height;
+   if(el.type==='pen')el.points=snap.points.map(pt=>[clamp01(pt[0]+dx),clamp01(pt[1]+dy)]);
+   else{el.x1=clamp01(snap.x1+dx);el.y1=clamp01(snap.y1+dy);el.x2=clamp01(snap.x2+dx);el.y2=clamp01(snap.y2+dy)}
+   let svg=wrap.querySelector('.elSvg');if(svg){svg.outerHTML=elsSvg(editPages[i]);bindShapeEvents()}};
+  let up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);status('نُقل العنصر إلى موضعه الجديد على الورقة.');drawThumbs()};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)})})}
+function deleteSelEl(){if(selText){let i=editPages.indexOf(selText.page);deleteText(i,selText.text.id);return}
+ if(!selEl)return status('⚠️ حدّد عنصراً أولاً بالضغط عليه على الورقة، ثم اضغط «حذف العنصر المحدد».');
+ selEl.page.els=selEl.page.els.filter(x=>x.id!==selEl.el.id);selEl=null;drawThumbs();status('حُذف العنصر المحدد من الورقة.')}
+function undoEl(){let last=elHistory.pop();if(!last)return status('لا شيء للتراجع عنه.');
+ if(last.kind==='text')last.page.texts=last.page.texts.filter(x=>x.id!==last.id);else last.page.els=last.page.els.filter(x=>x.id!==last.id);
+ selEl=null;selText=null;drawThumbs();status('↩ تم التراجع عن آخر عنصر أضفته.')}
+$('imgFile').addEventListener('change',()=>{let f=$('imgFile').files[0];$('imgFile').value='';if(!f||!pendingImg)return;let pos=pendingImg;pendingImg=null;
+ let rd=new FileReader();rd.onload=()=>{let img=new Image();img.onload=()=>{let asp=img.naturalHeight/Math.max(1,img.naturalWidth),w=.38,h=w*asp;if(h>.6){h=.6;w=h/asp}
+   let el={id:++textSeq,type:'image',src:rd.result,x:Math.max(0,Math.min(1-w,pos.fx-w/2)),y:Math.max(0,Math.min(1-h,pos.fy-h/2)),w:w,h:h};
+   editPages[pos.page].els.push(el);elHistory.push({page:editPages[pos.page],kind:'el',id:el.id});selEl={page:editPages[pos.page],el:el};drawThumbs();
+   status('🖼 وُضعت الصورة على ورقة '+(editPages[pos.page].idx+1)+' في الموضع الذي ضغطته. اسحبها لتحريكها، واسحب الدائرة الحمراء لتغيير حجمها.')};
+  img.onerror=()=>status('⚠️ تعذر قراءة هذه الصورة؛ جرّب صورة PNG أو JPG أخرى.');img.src=rd.result};
+ rd.onerror=()=>status('⚠️ تعذر قراءة ملف الصورة.');rd.readAsDataURL(f)});
+async function rotatePage(i){if(i==null||!editPages[i])return;let p=editPages[i];p.rot=(p.rot+90)%360;try{let d=await pdfDoc(editFile),pg=await d.getPage(p.idx+1),c=await renderPage(pg,.7,(pg.rotate+p.rot)%360);p.img=c.toDataURL('image/jpeg',.78);p.ratio=c.width/Math.max(1,c.height);p.hiImg=null;p.hiRot=null}catch(e){}if(fsPage!==null)fsZoom=1;drawThumbs();if(fsPage!==null)requestAnimationFrame(()=>fsLayout(true));status('دُوّرت ورقة '+(p.idx+1)+' إلى '+p.rot+'°. مربعات النص تدور مع الورقة وتبقى في موضعها منها.')}
+function deletePage(i){if(i==null||!editPages[i])return;if(!confirm('حذف هذه الورقة من الناتج؟'))return;editPages.splice(i,1);selText=null;selEl=null;if(fsPage!==null){if(!editPages.length){fsPage=null;document.body.style.overflow=''}else fsPage=Math.min(fsPage,editPages.length-1)}drawThumbs();status('حُذفت الورقة من الناتج.')}
+function movePage(i,d){if(i==null)return;let j=i+d;if(j<0||j>=editPages.length){status(d<0?'هذه أول ورقة، لا يمكن نقلها قبلها.':'هذه آخر ورقة، لا يمكن نقلها بعدها.');return}[editPages[i],editPages[j]]=[editPages[j],editPages[i]];if(fsPage===i)fsPage=j;else if(fsPage===j)fsPage=i;drawThumbs();status('نُقلت الورقة، ومربعات نصها معها.')}
+function wrapLines(x,text,maxW){let out=[];String(text).split('\n').forEach(par=>{let words=par.split(/\s+/).filter(Boolean);if(!words.length){out.push('');return}let line='';words.forEach(w=>{let trial=line?line+' '+w:w;if(x.measureText(trial).width>maxW&&line){out.push(line);line=w}else line=trial});out.push(line)});return out}
+async function downloadEdited(){if(!gateCheck())return;if(!editFile||!editPages.length)return status('⚠️ لا أوراق للتنزيل.');let done=busy(event&&event.target,'جارٍ تجهيز PDF…');status('جارٍ تجهيز PDF المعدّل…');try{let src=await PDFLib.PDFDocument.load(await editFile.arrayBuffer()),out=await PDFLib.PDFDocument.create(),copied=await out.copyPages(src,editPages.map(p=>p.idx));copied.forEach((pg,i)=>{pg.setRotation(PDFLib.degrees(safeAngle(safeAngle(pg.getRotation()&&pg.getRotation().angle)+safeAngle(editPages[i].rot))));out.addPage(pg)});
+ for(let i=0;i<editPages.length;i++){let texts=(editPages[i].texts||[]).filter(t=>t.text.trim()),els=editPages[i].els||[];if(!texts.length&&!els.length)continue;let pg=out.getPages()[i],{width,height}=pg.getSize(),rot=safeAngle(editPages[i].rot),swap=(rot===90||rot===270),Wd=(swap?height:width)*2,Hd=(swap?width:height)*2;
+  let c=document.createElement('canvas');c.width=width*2;c.height=height*2;let x=c.getContext('2d');
+  if(rot===90)x.transform(0,-1,1,0,0,c.height);else if(rot===180)x.transform(-1,0,0,-1,c.width,c.height);else if(rot===270)x.transform(0,1,-1,0,c.width,0);
+  for(let e of els){if(e.type==='image'){let im=await new Promise((res,rej)=>{let m=new Image();m.onload=()=>res(m);m.onerror=rej;m.src=e.src});x.drawImage(im,e.x*Wd,e.y*Hd,e.w*Wd,e.h*Hd);continue}
+   x.strokeStyle=e.color;x.lineWidth=Math.max(1,e.widthFrac*Wd);x.lineCap='round';x.lineJoin='round';x.beginPath();
+   if(e.type==='pen'){e.points.forEach((pt,k)=>k?x.lineTo(pt[0]*Wd,pt[1]*Hd):x.moveTo(pt[0]*Wd,pt[1]*Hd));x.stroke()}
+   else if(e.type==='line'){x.moveTo(e.x1*Wd,e.y1*Hd);x.lineTo(e.x2*Wd,e.y2*Hd);x.stroke()}
+   else if(e.type==='arrow'){x.moveTo(e.x1*Wd,e.y1*Hd);x.lineTo(e.x2*Wd,e.y2*Hd);let ang=Math.atan2((e.y2-e.y1)*Hd,(e.x2-e.x1)*Wd),hl=.045*Wd;x.moveTo(e.x2*Wd,e.y2*Hd);x.lineTo(e.x2*Wd+hl*Math.cos(ang+2.65),e.y2*Hd+hl*Math.sin(ang+2.65));x.moveTo(e.x2*Wd,e.y2*Hd);x.lineTo(e.x2*Wd+hl*Math.cos(ang-2.65),e.y2*Hd+hl*Math.sin(ang-2.65));x.stroke()}
+   else if(e.type==='rect'){x.strokeRect(Math.min(e.x1,e.x2)*Wd,Math.min(e.y1,e.y2)*Hd,Math.abs(e.x2-e.x1)*Wd,Math.abs(e.y2-e.y1)*Hd)}
+   else if(e.type==='ellipse'){x.ellipse((e.x1+e.x2)/2*Wd,(e.y1+e.y2)/2*Hd,Math.abs(e.x2-e.x1)/2*Wd,Math.abs(e.y2-e.y1)/2*Hd,0,0,Math.PI*2);x.stroke()}}
+  for(let t of texts){let sizePx=t.sizeFrac*Wd;x.font='700 '+sizePx+'px '+t.font+', Cairo, Tahoma, sans-serif';x.fillStyle=t.color;x.direction='rtl';x.textAlign=t.align;x.textBaseline='top';let pad=.012*Wd,boxX=t.x*Wd,boxW=t.w*Wd,tx=t.align==='right'?boxX+boxW-pad:t.align==='left'?boxX+pad:boxX+boxW/2;let lines=wrapLines(x,t.text,boxW-2*pad);lines.forEach((ln,k)=>x.fillText(ln,tx,t.y*Hd+pad+k*sizePx*1.35)) }
+  let img=await out.embedPng(await(await fetch(c.toDataURL('image/png'))).arrayBuffer());pg.drawImage(img,{x:0,y:0,width,height})}
+ download(new Blob([await out.save()],{type:'application/pdf'}),base(editFile)+'-edited.pdf');status('✅ انتهى التعديل وملفك جاهز، والنصوص في المواضع نفسها التي رأيتها على الأوراق.')}catch(e){status('⚠️ '+arabicError(e)+' جرّب تحديث الصفحة ثم حاول مجددًا.')}finally{done()}}
+
+/* ===== حوّلها: حسابات واشتراك شهري (Firebase Spark مجاني) ===== */
+const ADMIN_EMAIL='halshuhiyb@gmail.com';
+const FB_CONFIG={apiKey:"AIzaSyB6Bqj3V_7oSvULSUlZlsolyDDYH126xkc",authDomain:"netpro-a4814.firebaseapp.com",projectId:"netpro-a4814",storageBucket:"netpro-a4814.firebasestorage.app",messagingSenderId:"80379275640",appId:"1:80379275640:web:a6b519b6ecac9bf179c08d"};
+let fbReady=false,curUser=null,curProfile=null,settings={freeMonthly:5,monthlyPrice:5,accepting:false},authMode='login',pendingUnsub=null,knownPending=null,consumedThisRun=false;
+try{if(window.firebase&&!firebase.apps.length)firebase.initializeApp(FB_CONFIG);fbReady=!!window.firebase}catch(e){fbReady=false}
+function db(){return firebase.firestore()}
+function ts(){return firebase.firestore.FieldValue.serverTimestamp()}
+function isAdmin(){return !!curUser&&(curUser.email||'').toLowerCase()===ADMIN_EMAIL}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function monthKey(){return new Date().toISOString().slice(0,7)}
+function subActive(){return !!(curProfile&&curProfile.subscriptionUntil&&curProfile.subscriptionUntil.toDate&&curProfile.subscriptionUntil.toDate()>new Date())}
+function freeLeft(){if(!curProfile)return 0;let used=curProfile.freeUsedMonth===monthKey()?(curProfile.freeUsed||0):0;return Math.max(0,(settings.freeMonthly??5)-used)}
+function errAr(e){let c=(e&&e.code)||'';if(c==='auth/email-already-in-use')return 'هذا البريد مسجل أصلًا؛ سجّل دخولك بدل إنشاء حساب جديد.';if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found')return 'البريد أو كلمة المرور غير صحيحة؛ تحقق منهما أو استخدم «نسيت كلمة المرور».';if(c==='auth/weak-password')return 'كلمة المرور ضعيفة؛ اجعلها 8 أحرف على الأقل.';if(c==='auth/invalid-email')return 'البريد الإلكتروني غير صحيح.';if(c==='auth/too-many-requests')return 'محاولات كثيرة؛ انتظر قليلًا ثم أعد المحاولة.';if(c==='permission-denied')return 'رفضت قواعد Firestore العملية؛ إن كنت Administrator فتحقق أن بريدك موثّق وأن القواعد منشورة.';return (e&&e.message)||'حدث خطأ غير متوقع.'}
+function authTab(m){authMode=m;$('tabLogin').className='tab'+(m==='login'?' on':'');$('tabSignup').className='tab'+(m==='signup'?' on':'');$('signupFields').style.display=m==='signup'?'block':'none';$('authBtn').textContent=m==='signup'?'إنشاء حسابي':'دخول';$('password').autocomplete=m==='signup'?'new-password':'current-password'}
+function togglePass(btn){let i=$('password');i.type=i.type==='password'?'text':'password';btn.textContent=i.type==='password'?'👁️':'🙈'}
+async function doAuth(){if(!fbReady)return status('⚠️ تعذر تحميل Firebase؛ تحقق من الإنترنت وحدّث الصفحة.');let email=$('email').value.trim().toLowerCase(),pw=$('password').value;if(!/^\S+@\S+\.\S+$/.test(email))return status('⚠️ أدخل بريداً إلكترونياً صحيحاً.');if(pw.length<8)return status('⚠️ كلمة المرور 8 أحرف على الأقل.');let done=busy($('authBtn'),authMode==='signup'?'جارٍ إنشاء الحساب…':'جارٍ الدخول…');
+ try{if(authMode==='signup'){let n=$('name').value.trim(),m=$('mobile').value.replace(/\s/g,'');if(!n)return status('⚠️ أدخل اسمك.');if(!/^(\+966|0)?5\d{8}$/.test(m))return status('⚠️ أدخل رقم جوال سعودي صحيح يبدأ بـ05.');if(email===ADMIN_EMAIL)return status('⚠️ هذا بريد Administrator؛ سجّل دخولك به بدل إنشاء حساب مشترك.');
+  let r=await firebase.auth().createUserWithEmailAndPassword(email,pw);
+  await db().doc('converterUsers/'+r.user.uid).set({name:n,mobile:m,email:email,freeUsed:0,freeUsedMonth:monthKey(),subscriptionUntil:null,createdAt:ts(),updatedAt:ts()});
+  status('✅ تم إنشاء حسابك يا '+n+'. لديك '+(settings.freeMonthly??5)+' ملفات مجانية هذا الشهر، والاشتراك الشهري '+(settings.monthlyPrice??5)+' ريالات لاستخدام بلا حد.');}
+ else{await firebase.auth().signInWithEmailAndPassword(email,pw);status('✅ مرحبًا بعودتك.');}
+ }catch(e){status('⚠️ '+errAr(e))}finally{done()}}
+async function forgotPass(){let email=$('email').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email))return status('⚠️ اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور».');if(!confirm('إرسال رابط استعادة كلمة المرور إلى '+email+'؟ رابط واحد فقط، وكل طلب جديد يلغي السابق.'))return;try{await firebase.auth().sendPasswordResetEmail(email);status('✅ أُرسل رابط الاستعادة إلى '+email+'؛ قد يصل في البريد غير المرغوب، وافتح أحدث رابط فقط.')}catch(e){status('⚠️ '+errAr(e))}}
+async function doSignOut(){if(!confirm('تسجيل الخروج من حسابك؟'))return;try{await firebase.auth().signOut();status('تم تسجيل الخروج.')}catch(e){status('⚠️ '+errAr(e))}}
+function paymentConfigured(){return !!((settings.walletName&&settings.walletNumber)||(settings.iban&&settings.beneficiary))}
+function renderSettings(){let free=settings.freeMonthly??5,price=settings.monthlyPrice??5;
+ $('planInfo').textContent='الخطة: '+free+' ملفات مجانية شهرياً، ثم اشتراك شهري '+price+' ريالات لاستخدام بلا حد طوال شهر الاشتراك. ملفاتك تُعالج في متصفحك ولا تُرفع لخادم.';
+ $('payInfo').textContent='حوّل '+price+' ريالات لإحدى وسيلتي الدفع التاليتين، ثم اضغط «أكدت التحويل». يُفعَّل اشتراكك شهراً كاملاً من اعتماد Administrator.';
+ if(!settings.accepting)$('payDetails').innerHTML='<div class="warn">استقبال طلبات الاشتراك متوقف حالياً من الإدارة. يمكنك استخدام ملفاتك المجانية، وعد لاحقاً للاشتراك.</div>';
+ else if(!paymentConfigured())$('payDetails').innerHTML='<div class="warn">بيانات الدفع لم تُضبط بعد من الإدارة، فلا تحوّل لأي حساب. عد لاحقاً بعد ضبطها.</div>';
+ else{let h='';if(settings.walletName&&settings.walletNumber)h+='<div class="req">📱 <b>المحفظة الرقمية:</b> '+esc(settings.walletName)+' — <b dir="ltr">'+esc(settings.walletNumber)+'</b></div>';if(settings.iban)h+='<div class="req">🏦 <b>الآيبان:</b> <b dir="ltr">'+esc(settings.iban)+'</b>'+(settings.bankName?' — '+esc(settings.bankName):'')+(settings.beneficiary?' — المستفيد: '+esc(settings.beneficiary):'')+'</div>';$('payDetails').innerHTML=h}
+ $('confirmPayBtn').disabled=!(settings.accepting&&paymentConfigured());
+ if(isAdmin()){$('setWalletName').value=settings.walletName||'';$('setWalletNumber').value=settings.walletNumber||'';$('setBankName').value=settings.bankName||'';$('setIban').value=settings.iban||'';$('setBeneficiary').value=settings.beneficiary||'';$('setFree').value=free;$('setPrice').value=price;$('setAccepting').checked=!!settings.accepting}}
+function renderUser(){
+ if(!curUser){$('quota').textContent='زائر: سجّل دخولك للمعالجة';$('authBox').style.display='block';$('userBox').style.display='none';$('adminBox').style.display='none';$('pendingBadge').style.display='none';return}
+ $('authBox').style.display='none';$('userBox').style.display='block';
+ if(isAdmin()){$('quota').textContent='Administrator: استخدام كامل بلا حد ✅';$('userLine').textContent='مرحبًا Administrator — '+curUser.email;$('subLine').textContent='حسابك بلا اشتراك وبلا حد، وإعدادات الدفع وطلبات التحويل أسفل.';$('payBox').style.display='none';$('adminBox').style.display='block';$('notifyBtn').style.display=('Notification' in window&&Notification.permission!=='granted')?'inline-block':'none';}
+ else{$('adminBox').style.display='none';$('payBox').style.display='block';$('notifyBtn').style.display='none';
+  let name=curProfile?curProfile.name:'';$('userLine').textContent='مرحبًا '+(name||curUser.email);
+  if(subActive()){let until=curProfile.subscriptionUntil.toDate();$('quota').textContent='اشتراكك فعّال بلا حد حتى '+until.toLocaleDateString('ar-SA');$('subLine').innerHTML='<span class="ok">✅ اشتراكك الشهري فعّال، استخدام بلا حد حتى '+esc(until.toLocaleString('ar-SA'))+'. التحويل الجديد يمدد شهراً إضافياً.</span>'}
+  else{$('quota').textContent='ملفات مجانية متبقية هذا الشهر: '+freeLeft()+' من '+(settings.freeMonthly??5);$('subLine').textContent=freeLeft()>0?'لديك '+freeLeft()+' ملفات مجانية متبقية هذا الشهر.':'انتهت ملفاتك المجانية هذا الشهر؛ اشترك شهرياً لاستخدام بلا حد.'}}
+ renderSettings()}
+async function loadProfile(){if(!curUser||isAdmin()){curProfile=null;renderUser();return}try{let d=await db().doc('converterUsers/'+curUser.uid).get();curProfile=d.exists?d.data():null;if(!curProfile){await db().doc('converterUsers/'+curUser.uid).set({name:'',mobile:'',email:curUser.email,freeUsed:0,freeUsedMonth:monthKey(),subscriptionUntil:null,createdAt:ts(),updatedAt:ts()});curProfile={name:'',mobile:'',email:curUser.email,freeUsed:0,freeUsedMonth:monthKey(),subscriptionUntil:null}}}catch(e){status('⚠️ تعذر تحميل ملف اشتراكك: '+errAr(e))}renderUser();loadMyPayments()}
+async function loadMyPayments(){if(!curUser||isAdmin()){$('myPayments').innerHTML='<p class="small">طلبات المشتركين تظهر في لوحة Administrator أسفل.</p>';return}try{let snap=await db().collection('converterPayments').where('uid','==',curUser.uid).get();let rows=[];snap.forEach(d=>rows.push(Object.assign({id:d.id},d.data())));rows.sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0));
+ $('myPayments').innerHTML=rows.length?rows.map(r=>'<div class="req">'+esc(r.amount)+' ريال — '+(r.method==='wallet'?'محفظة رقمية':'آيبان بنكي')+' — '+(r.status==='pending'?'⏳ بانتظار اعتماد Administrator، والتفعيل خلال نصف ساعة من تأكيد التحويل':r.status==='approved'?'✅ تم التفعيل':'❌ مرفوض'+(r.note?' — '+esc(r.note):''))+'</div>').join(''):'<p class="small">لا طلبات بعد.</p>'}catch(e){$('myPayments').innerHTML='<p class="small">تعذر تحميل طلباتك: '+esc(errAr(e))+'</p>'}}
+async function confirmPayment(){if(!curUser)return status('⚠️ سجّل دخولك أولاً.');if(!settings.accepting||!paymentConfigured())return status('⚠️ بيانات الدفع لم تُضبط بعد من الإدارة أو الاستقبال متوقف؛ لا تحوّل الآن.');
+ let price=settings.monthlyPrice??5,method=$('payMethod').value;
+ if(method==='wallet'&&!(settings.walletName&&settings.walletNumber))return status('⚠️ المحفظة الرقمية غير مضبوطة؛ اختر الآيبان أو انتظر ضبط الإدارة.');
+ if(method==='iban'&&!settings.iban)return status('⚠️ الآيبان غير مضبوط؛ اختر المحفظة أو انتظر ضبط الإدارة.');
+ if(!confirm('تأكيد أنك حوّلت '+price+' ريالات عبر '+(method==='wallet'?'المحفظة الرقمية':'الآيبان البنكي')+'؟ سيصل Administrator إشعار لاعتماد اشتراكك.'))return;
+ let done=busy($('confirmPayBtn'),'جارٍ إرسال تأكيد التحويل…');
+ try{await db().collection('converterPayments').add({uid:curUser.uid,name:(curProfile&&curProfile.name)||'',mobile:(curProfile&&curProfile.mobile)||'',email:curUser.email,amount:price,method:method,reference:$('payRef').value.trim(),status:'pending',createdAt:ts()});
+  status('✅ تم استلام تأكيد التحويل، وسيتم تفعيل اشتراكك خلال نصف ساعة من تأكيد التحويل.');$('payRef').value='';loadMyPayments();
+ }catch(e){status('⚠️ تعذر إرسال تأكيد التحويل: '+errAr(e))}finally{done()}}
+async function saveSettings(){if(!isAdmin())return;let data={walletName:$('setWalletName').value.trim(),walletNumber:$('setWalletNumber').value.trim(),bankName:$('setBankName').value.trim(),iban:$('setIban').value.replace(/\s/g,'').toUpperCase(),beneficiary:$('setBeneficiary').value.trim(),freeMonthly:Math.max(0,parseInt($('setFree').value)||0),monthlyPrice:Math.max(0,parseFloat($('setPrice').value)||0),accepting:$('setAccepting').checked};
+ if(data.iban&&!/^SA\d{22}$/.test(data.iban))return status('⚠️ الآيبان السعودي يبدأ بـSA ثم 22 رقماً؛ تحقق منه قبل الحفظ.');
+ if(data.accepting&&!((data.walletName&&data.walletNumber)||(data.iban&&data.beneficiary)))return status('⚠️ لا يمكن تفعيل استقبال الطلبات قبل ضبط المحفظة الرقمية أو الآيبان واسم المستفيد.');
+ if(!confirm('حفظ إعدادات الدفع والاشتراك كما هي ظاهرة الآن؟ ستظهر للمشتركين فوراً.'))return;
+ try{await db().doc('converterSettings/public').set(Object.assign({},data,{updatedAt:ts()}));settings=Object.assign({},settings,data);renderSettings();status('✅ حُفظت الإعدادات وظهرت للمشتركين.')}catch(e){status('⚠️ تعذر حفظ الإعدادات: '+errAr(e))}}
+function enableNotify(){if(!('Notification' in window))return status('⚠️ هذا المتصفح لا يدعم الإشعارات؛ الشارة والتنبيه داخل البوابة يعملان.');Notification.requestPermission().then(p=>{status(p==='granted'?'✅ فُعّلت إشعارات تأكيد التحويل أثناء فتح التطبيق.':'⚠️ لم يُسمح بالإشعارات؛ سترى الشارة والتنبيه داخل البوابة.');renderUser()})}
+function watchPending(){if(pendingUnsub){pendingUnsub();pendingUnsub=null}if(!isAdmin())return;knownPending=null;
+ pendingUnsub=db().collection('converterPayments').where('status','==','pending').onSnapshot(snap=>{let rows=[];snap.forEach(d=>rows.push(Object.assign({id:d.id},d.data())));rows.sort((a,b)=>((a.createdAt&&a.createdAt.seconds)||0)-((b.createdAt&&b.createdAt.seconds)||0));
+  $('pendingCount').textContent=rows.length?'('+rows.length+')':'';let badge=$('pendingBadge');badge.style.display=rows.length?'inline-block':'none';badge.textContent=rows.length?'🔔 '+rows.length+' تأكيد تحويل بانتظارك':'';
+  if(knownPending!==null&&rows.length>knownPending){let r=rows[rows.length-1];status('🔔 وصل تأكيد تحويل جديد من '+(r.name||r.email)+' بمبلغ '+r.amount+' ريال؛ راجعه وفعّل الاشتراك من لوحة Administrator.');
+   if('Notification' in window&&Notification.permission==='granted'){try{new Notification('حوّلها: تأكيد تحويل جديد',{body:(r.name||r.email)+' أكد تحويل '+r.amount+' ريال. افتح البوابة لتفعيل الاشتراك.',icon:'icons/icon.svg'})}catch(e){}}}
+  knownPending=rows.length;
+  $('pendingList').innerHTML=rows.length?rows.map(r=>'<div class="req"><b>'+esc(r.name||'مشترك')+'</b> — '+esc(r.mobile||'--')+' — '+esc(r.email)+'<br>المبلغ: <b>'+esc(r.amount)+' ريال</b> — '+(r.method==='wallet'?'محفظة رقمية':'آيبان بنكي')+(r.reference?' — مرجع: '+esc(r.reference):'')+'<br><span class="small">'+(r.createdAt&&r.createdAt.toDate?esc(r.createdAt.toDate().toLocaleString('ar-SA')):'الآن')+'</span><br><button style="background:#16a34a" onclick="approvePayment(\''+r.id+'\')">✅ اعتماد وتفعيل شهر</button> <button style="background:#dc2626" onclick="rejectPayment(\''+r.id+'\')">رفض</button></div>').join(''):'<p class="small">لا طلبات معلّقة.</p>';
+ },e=>{status('⚠️ تعذر متابعة طلبات التحويل: '+errAr(e))})}
+async function approvePayment(id){if(!confirm('اعتماد هذا التحويل وتفعيل اشتراك المشترك شهراً كاملاً من الآن (أو تمديد شهر إن كان اشتراكه فعّالاً)؟'))return;
+ try{await db().runTransaction(async tx=>{let pref=db().doc('converterPayments/'+id),p=await tx.get(pref);if(!p.exists||p.data().status!=='pending')throw new Error('هذا الطلب لم يعد معلّقاً.');let uref=db().doc('converterUsers/'+p.data().uid),u=await tx.get(uref);let now=new Date(),base=now;if(u.exists&&u.data().subscriptionUntil&&u.data().subscriptionUntil.toDate()>now)base=u.data().subscriptionUntil.toDate();let until=new Date(base);until.setMonth(until.getMonth()+1);
+  tx.set(uref,{name:p.data().name||'',mobile:p.data().mobile||'',email:p.data().email,subscriptionUntil:firebase.firestore.Timestamp.fromDate(until),updatedAt:ts()},{merge:true});
+  tx.update(pref,{status:'approved',decidedAt:ts(),subscriptionUntil:firebase.firestore.Timestamp.fromDate(until)})});
+  status('✅ اعتُمد التحويل وفُعّل الاشتراك شهراً كاملاً.')}catch(e){status('⚠️ تعذر الاعتماد: '+errAr(e))}}
+async function rejectPayment(id){let note=prompt('سبب الرفض الذي يراه المشترك (اختياري):','');if(note===null)return;if(!confirm('رفض طلب تأكيد التحويل هذا؟ لن يُفعَّل الاشتراك.'))return;
+ try{await db().doc('converterPayments/'+id).update({status:'rejected',note:note.trim(),decidedAt:ts()});status('تم رفض الطلب وإظهار الملاحظة للمشترك.')}catch(e){status('⚠️ تعذر الرفض: '+errAr(e))}}
+function gateCheck(){consumedThisRun=false;
+ if(!curUser){status('⚠️ المعالجة تتطلب تسجيلاً أو دخولاً أولاً. أنشئ حسابك من «حسابي والاشتراك» أسفل، ولديك '+(settings.freeMonthly??5)+' ملفات مجانية شهرياً.');$('accountCard').scrollIntoView({behavior:'smooth'});return false}
+ if(isAdmin()||subActive())return true;
+ if(freeLeft()>0)return true;
+ status('⚠️ انتهت ملفاتك المجانية هذا الشهر. اشترك بـ'+(settings.monthlyPrice??5)+' ريالات شهرياً لاستخدام بلا حد، من قسم «حسابي والاشتراك» أسفل.');$('accountCard').scrollIntoView({behavior:'smooth'});return false}
+async function consumeFile(){if(consumedThisRun||!curUser||isAdmin()||subActive())return;consumedThisRun=true;
+ try{let ref=db().doc('converterUsers/'+curUser.uid);await db().runTransaction(async tx=>{let d=await tx.get(ref);if(!d.exists)return;let data=d.data();if(data.subscriptionUntil&&data.subscriptionUntil.toDate&&data.subscriptionUntil.toDate()>new Date())return;let used=data.freeUsedMonth===monthKey()?(data.freeUsed||0):0;tx.update(ref,{freeUsed:used+1,freeUsedMonth:monthKey(),updatedAt:ts()})});
+  if(curProfile){curProfile.freeUsed=(curProfile.freeUsedMonth===monthKey()?(curProfile.freeUsed||0):0)+1;curProfile.freeUsedMonth=monthKey()}renderUser();
+ }catch(e){status('⚠️ انتهت المعالجة وملفك جاهز، لكن تعذر خصم الملف من رصيدك المجاني: '+errAr(e))}}
+function initAuth(){
+ if(isIOS()&&!window.navigator.standalone)$('iosHint').style.display='block';
+ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{reg.update()}).catch(()=>{})}
+ let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').style.display='inline-block'});
+ $('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').style.display='none'}else if(isIOS()){$('iosHint').style.display='block';$('iosHint').scrollIntoView({behavior:'smooth'});status('📱 من سفاري: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».')}};
+ if(isIOS()&&!window.navigator.standalone)$('installBtn').style.display='inline-block';
+ if(!fbReady){$('quota').textContent='تعذر تحميل الحسابات؛ تحقق من الإنترنت';status('⚠️ تعذر تحميل Firebase؛ حدّث الصفحة.');return}
+ db().doc('converterSettings/public').onSnapshot(d=>{if(d.exists)settings=Object.assign({},settings,d.data());renderSettings();renderUser()},e=>{renderSettings()});
+ firebase.auth().onAuthStateChanged(u=>{curUser=u;if(pendingUnsub){pendingUnsub();pendingUnsub=null}loadProfile();watchPending()});
+}
+
+
+/* ===== v5: dropzone + file list (syncs the real #file input) ===== */
+let selectedFiles=[],syncingFiles=false;
+function fmtSize(b){if(b<1024)return b+' بايت';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
+function syncFileInput(){syncingFiles=true;try{let dt=new DataTransfer();selectedFiles.forEach(f=>dt.items.add(f));$('file').files=dt.files}catch(e){}syncingFiles=false;renderFileList()}
+function renderFileList(){let box=$('fileList'),act=$('fileActions');if(!selectedFiles.length){box.style.display='none';box.innerHTML='';act.style.display='none';return}box.style.display='block';act.style.display='flex';box.innerHTML='<p class="small" style="font-weight:800">الملفات المختارة ('+selectedFiles.length+'):</p>'+selectedFiles.map((f,i)=>'<div class="fileRow"><span>📎</span><span class="fn">'+esc(f.name)+'</span><span class="fs">'+fmtSize(f.size)+'</span><button type="button" onclick="removeFile('+i+')" aria-label="حذف الملف">حذف</button></div>').join('')}
+function addFiles(list){let incoming=[...list];if(!incoming.length)return;let multi=['merge','images-pdf'].includes(tool);if(multi){incoming.forEach(f=>{if(!selectedFiles.some(x=>x.name===f.name&&x.size===f.size))selectedFiles.push(f)})}else{selectedFiles=[incoming[0]]}syncFileInput();setStep(3);status('تم اختيار '+selectedFiles.length+' ملف: '+selectedFiles.map(f=>f.name).join('، ')+' — راجع الخيارات ثم بدء المعالجة.');toast('أُضيف: '+selectedFiles[selectedFiles.length-1].name,'ok');syncingFiles=true;$('file').dispatchEvent(new Event('change'));syncingFiles=false}
+function removeFile(i){let n=selectedFiles[i]?selectedFiles[i].name:'';selectedFiles.splice(i,1);syncFileInput();if(!selectedFiles.length){setStep(2);status('حُذف الملف. اسحب ملفاً أو انقر منطقة الرفع لاختيار ملف.')}else status('حُذف: '+n+' — المتبقي '+selectedFiles.length+' ملف.');toast('حُذف: '+n)}
+function clearFiles(silent){selectedFiles=[];syncFileInput();if(!silent){setStep(2);status('مُسحت كل الملفات المختارة.');toast('مُسحت الملفات')}}
+function addMoreFiles(){$('file').click()}
+(function(){let dz=$('dropZone'),inp=$('file');if(!dz||!inp)return;
+ dz.addEventListener('click',()=>inp.click());
+ dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+ ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+ ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+ dz.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
+ inp.addEventListener('change',()=>{if(syncingFiles)return;if(inp.files.length)addFiles(inp.files)});
+})();
+async function copyOcr(){if(!resultBlob)return toast('لا نص مستخرج بعد.','err');try{let t=await resultBlob.text();await navigator.clipboard.writeText(t);toast('نُسخ النص المستخرج ✅','ok');status('✅ نُسخ النص المستخرج إلى الحافظة.')}catch(e){toast('تعذر النسخ التلقائي؛ نزّل الملف النصي.','err')}}
+async function previewExcel(blob){let box=$('xlPreview');box.style.display='none';box.innerHTML='';try{if(typeof XLSX==='undefined')return;let wb=XLSX.read(await blob.arrayBuffer());let ws=wb.Sheets[wb.SheetNames[0]];let rows=XLSX.utils.sheet_to_json(ws,{header:1}).slice(0,30);if(!rows.length)return;box.innerHTML='<p class="small" style="font-weight:800;padding:10px 12px 0">معاينة أول ورقة قبل التنزيل ('+esc(wb.SheetNames[0])+'):</p><table>'+rows.map(r=>'<tr>'+r.slice(0,12).map(c=>'<td>'+esc(c==null?'':c)+'</td>').join('')+'</tr>').join('')+'</table>';box.style.display='block'}catch(e){box.style.display='none'}}
+
+initAuth();renderTools();tool='pdf-word';setStep(1);
+</script></body></html>
