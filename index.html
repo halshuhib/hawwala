@@ -221,7 +221,7 @@ body.drawMode .pageWrap{cursor:crosshair;outline:3px solid #fca5a5}
 .selRow button{min-height:44px;padding:8px 12px;font-size:14px;background:#fff!important;color:var(--ink)!important;border:1.5px solid #fecaca}
 .selRow button.danger{background:#dc2626!important;color:#fff!important;border-color:#dc2626}
 </style></head>
-<body><header><p class="logo">حوّلها<span> 📄</span></p><span class="badge" id="quota">جارٍ التحقق من الحساب…</span><span class="badge" id="pendingBadge" style="display:none;background:#dc2626!important;color:#fff!important"></span><button id="installBtn" class="ghost" style="display:none;padding:8px 14px;min-height:42px">📱 تثبيت التطبيق</button><button class="ghost" style="padding:8px 14px;min-height:42px" onclick="document.getElementById('accountCard').scrollIntoView({behavior:'smooth'})">حسابي والاشتراك</button><span class="badge">نسخة 2026-12-20-6</span></header>
+<body><header><p class="logo">حوّلها<span> 📄</span></p><span class="badge" id="quota">جارٍ التحقق من الحساب…</span><span class="badge" id="pendingBadge" style="display:none;background:#dc2626!important;color:#fff!important"></span><button id="installBtn" class="ghost" style="display:none;padding:8px 14px;min-height:42px">📱 تثبيت التطبيق</button><button class="ghost" style="padding:8px 14px;min-height:42px" onclick="document.getElementById('accountCard').scrollIntoView({behavior:'smooth'})">حسابي والاشتراك</button><span class="badge">نسخة 2026-12-20-7</span></header>
 <main>
 <section id="hero"><h1>كل أدوات PDF والملفات في مكان واحد، <b>وملفاتك تبقى على جهازك</b></h1><p>حوّل وادمج واضغط وحرّر ملفاتك العربية مباشرة في متصفحك — ملفاتك لا تُرفع إلى أي خادم، وتبقى على جهازك من البداية إلى النهاية.</p><div class="chips"><span>🔒 معالجة محلية في متصفحك</span><span>🎁 5 ملفات مجانية شهريًا</span><span>⭐ اشتراك 5 ريالات شهريًا بلا حد</span><span>📱 يعمل كتطبيق على آيفون</span></div></section>
 <div class="steps" id="steps"><div class="step on">١ الأداة</div><div class="step">٢ إرفاق الملف</div><div class="step">٣ المراجعة</div><div class="step">٤ المعالجة</div><div class="step">٥ التنزيل</div></div>
@@ -395,11 +395,15 @@ function xlBounds(page){
  (page.segs||[]).forEach(s=>{let dx=Math.abs(s.x1-s.x2),dy=Math.abs(s.y1-s.y2);
   if(dx<=0.8&&dy>=8)vx.push([(s.x1+s.x2)/2,dy]);
   else if(dy<=0.8&&dx>=8)hy.push([(s.y1+s.y2)/2,dx])});
- let pick=(arr,minLen)=>{if(!arr.length)return[];let cl=xlCluster(arr,1.6),mx=Math.max(...cl.map(c=>c.max));
-  return cl.filter(c=>c.max>=Math.max(minLen,mx*0.55)).map(c=>c.v)};
+ /* حدود جداول Word تُرسم مستطيلات مملوءة رفيعة لا خطوطًا */
+ (page.rects||[]).forEach(r=>{
+  if(r.w>=8&&r.h<=2.5)hy.push([r.y+r.h/2,r.w]);
+  else if(r.h>=8&&r.w<=2.5)vx.push([r.x+r.w/2,r.h])});
+ let pick=(arr,minLen)=>{if(!arr.length)return[];let cl=xlCluster(arr,1.6),mx=Math.max(...cl.map(c=>c.total));
+  return cl.filter(c=>c.max>=minLen||c.total>=mx*0.45).map(c=>c.v)};
  let xs=xlCluster(vx,1.6).filter(c=>c.max>=28||c.total>=80).map(c=>c.v).sort((a,b)=>a-b),ys=pick(hy,60).sort((a,b)=>b-a);
  if(xs.length<3||ys.length<3){ /* لا خطوط كافية: حدود من حواف المستطيلات المملوءة */
-  let ex=[],ey=[];(page.rects||[]).forEach(r=>{if(r.w>15&&r.h>6&&r.w<page.width*0.98){ex.push([r.x,r.h],[r.x+r.w,r.h]);ey.push([r.y,r.w],[r.y+r.h,r.w])}});
+  let ex=[],ey=[];(page.rects||[]).forEach(r=>{if(r.w>15&&r.h>3&&r.w<page.width*0.98){ex.push([r.x,r.h],[r.x+r.w,r.h]);ey.push([r.y,r.w],[r.y+r.h,r.w])}});
   let rx=xlCluster(ex,1.6).filter(c=>c.n>=3).map(c=>c.v).sort((a,b)=>a-b);
   let ry=xlCluster(ey,1.6).filter(c=>c.n>=3).map(c=>c.v).sort((a,b)=>b-a);
   if(rx.length>xs.length)xs=rx; if(ry.length>ys.length)ys=ry;}
@@ -411,16 +415,16 @@ function xlIsArabic(s){return /[\u0600-\u06FF]/.test(s||'')}
 function xlJoinLine(items){
  let arCh=items.reduce((a,i)=>a+(String(i.s).match(/[\u0600-\u06FF]/g)||[]).length,0),laCh=items.reduce((a,i)=>a+(String(i.s).match(/[A-Za-z]/g)||[]).length,0),ar=arCh>=laCh;
  let sorted=[...items].sort((a,b)=>ar?b.x-a.x:a.x-b.x),out='',prev=null;
- sorted.forEach(i=>{let t=String(i.s).trim();if(!t)return;
+ sorted.forEach(i=>{let t=String(i.s).replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,'').trim();if(!t||/^ـ+$/.test(t))return;
   let gap=prev?(ar?prev.x-(i.x+(i.w||0)):i.x-(prev.x+(prev.w||0))):99;
   if(!out)out=t;
-  else if(out.endsWith('ـ')||t.startsWith('ـ')||(gap<2.5&&t.length<=2&&/[\u0600-\u06FF]$/.test(out)&&/^[\u0600-\u06FF]/.test(t)))out+=t;
+  else if(out.endsWith('ـ')||t.startsWith('ـ')||(((gap<2.5&&t.length<=2)||(gap<4.5&&t.length===1))&&/[\u0600-\u06FF]$/.test(out)&&/^[\u0600-\u06FF]/.test(t)))out+=t;
   else if(/^[،.:؛%\)\]]/.test(t)||/[\(\[]$/.test(out))out+=t;
   else out+=' '+t;
   prev=i});
  return out.replace(/\s+/g,' ').trim();
 }
-function xlFixArabic(s){let _ar=/[\u0600-\u06FF]/.test(String(s||''));return String(s||'').normalize('NFKC').replace(/�/g,'').replace(/ـ+/g,'').replace(/ل{3,}/g,'ل').replace(/([\u0621-\u064A])\1{3,}/g,'$1')
+function xlFixArabic(s){let _ar=/[\u0600-\u06FF]/.test(String(s||''));return String(s||'').normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,'').replace(/�/g,'').replace(/ـ+/g,'').replace(/(?:ل\s+){2,}ل/g,'ل').replace(/ل{3,}/g,'ل').replace(/([\u0621-\u064A])\1{3,}/g,'$1')
  .replace(/\s+([ً-ٓ])/g,'$1')
  /* روابط لأ/لإ/لآ تخرج من طبقة نص PDF معكوسة: األنظمة، اإلدارة، باإلمارة */
  .replace(/(^|[\sوفبكل])األ/g,'$1الأ').replace(/(^|[\sوفبكل])اإل/g,'$1الإ').replace(/(^|[\sوفبكل])اآل/g,'$1الآ')
@@ -463,7 +467,8 @@ function xlMakeCell(v,fill,items,colW){
  let h=items.length?Math.max(...items.map(i=>i.h||8)):8;
  let bold=dark||items.some(i=>/bold/i.test(i.font||''));
  let num=/^-?\d+(\.\d+)?$/.test(v)?Number(v):null;
- return{v:num!==null?num:v,fill:fill||null,color:dark?'FFFFFF':null,bold,
+ let tc=(items.find(i=>i.color&&!/^(000000|FFFFFF|111111)$/i.test(i.color))||{}).color||null;
+ return{v:num!==null?num:v,fill:fill||null,color:dark?'FFFFFF':tc,bold,
   size:Math.max(10,Math.min(13,Math.round(h*1.35))),
   align:(v.length<=18||num!==null)?'center':(xlIsArabic(v)?'right':'left')};
 }
@@ -488,7 +493,9 @@ function xlExtractGrid(page){
   for(let c=1;c<=cols;c++){
    let hasDiv=false;
    if(c<cols)hasDiv=(page.segs||[]).some(sg=>Math.abs(sg.x1-sg.x2)<=0.8&&Math.abs((sg.x1+sg.x2)/2-xs[c])<=2.5&&
-    Math.min(Math.max(sg.y1,sg.y2),ys[r])-Math.max(Math.min(sg.y1,sg.y2),ys[r+1])>=(ys[r]-ys[r+1])*0.65);
+    Math.min(Math.max(sg.y1,sg.y2),ys[r])-Math.max(Math.min(sg.y1,sg.y2),ys[r+1])>=(ys[r]-ys[r+1])*0.65)
+    ||(page.rects||[]).some(rc=>rc.w<=2.5&&rc.h>=8&&Math.abs(rc.x+rc.w/2-xs[c])<=2.5&&
+    Math.min(rc.y+rc.h,ys[r])-Math.max(rc.y,ys[r+1])>=(ys[r]-ys[r+1])*0.65);
    if(c===cols||hasDiv){if(c-1>runStart)merges.push([runStart,c-1]);runStart=c}}
   merges=cols<=6?merges.filter(m=>texts.slice(m[0],m[1]+1).some(t=>t)):[];
   (page.rects||[]).forEach(rc=>{
@@ -656,7 +663,7 @@ async function pdfPageData(f){
   let page=await doc.getPage(pi),vp=page.getViewport({scale:1});
   let tc=await page.getTextContent();
   let items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:i.height||Math.abs(i.transform[3])||8,font:i.fontName||''}));
-  let rects=[],segs=[];
+  let rects=[],segs=[],textColors=[];
   try{
    let ops=await page.getOperatorList(),ctm=[1,0,0,1,0,0],stack=[],fill='FFFFFF',path=[];
    for(let k=0;k<ops.fnArray.length;k++){
@@ -679,17 +686,18 @@ async function pdfPageData(f){
       else if(sn==='curveTo')ci+=6;else if(sn==='curveTo2'||sn==='curveTo3')ci+=4;
      });
     }
-    else if(/^(fill|eoFill|fillStroke|eoFillStroke|closeFillStroke|closeEOFillStroke)$/.test(name||'')){
-     path.forEach(p=>{if(p.rect)rects.push({...p.rect,fill})});
-     if(/Stroke/.test(name))path.forEach(p=>{if(p.seg)segs.push({x1:p.seg[0],y1:p.seg[1],x2:p.seg[2],y2:p.seg[3]})});
+    else if(/^(showText|showSpacedText|nextLineShowText|nextLineSetSpacingShowText)$/.test(name||''))textColors.push(fill);
+    else if(/^(fill|eoFill|fillStroke|eoFillStroke|closeFillStroke|closeEOFillStroke|stroke|closeStroke)$/.test(name||'')){
+     let rectEdges=r=>{segs.push({x1:r.x,y1:r.y,x2:r.x+r.w,y2:r.y},{x1:r.x,y1:r.y+r.h,x2:r.x+r.w,y2:r.y+r.h},{x1:r.x,y1:r.y,x2:r.x,y2:r.y+r.h},{x1:r.x+r.w,y1:r.y,x2:r.x+r.w,y2:r.y+r.h})};
+     path.forEach(p=>{
+      if(p.rect){if(/fill/i.test(name))rects.push({...p.rect,fill});if(/Stroke|stroke/.test(name)||p.rect.w<=2.5||p.rect.h<=2.5)rectEdges(p.rect)}
+      if(p.seg&&/Stroke|stroke/.test(name))segs.push({x1:p.seg[0],y1:p.seg[1],x2:p.seg[2],y2:p.seg[3]})});
      path=[];
-    }
-    else if(/^(stroke|closeStroke)$/.test(name||'')){
-     path.forEach(p=>{if(p.seg)segs.push({x1:p.seg[0],y1:p.seg[1],x2:p.seg[2],y2:p.seg[3]})});path=[];
     }
     else if(name==='endPath'||name==='clip'||name==='eoClip')path=[];
    }
   }catch(e){/* بلا خطوط/ألوان: يكشف النص الأعمدة */}
+  if(textColors.length===tc.items.length){let k=0;tc.items.forEach(i=>{let c=textColors[k++];if(i.str&&i.str.trim()){let it=items.find(x=>x.s===i.str&&Math.abs(x.x-i.transform[4])<0.01&&!x.color);if(it)it.color=c}})}
   pages.push({width:vp.width,height:vp.height,items,rects,segs});
  }
  return pages;
@@ -728,7 +736,7 @@ function wdTable(grid,usableTwips){
     +wdPara(String(cell.v==null?'':cell.v),{align:cell.align||'right',bold:!!cell.bold||isTitle,
       color:cell.color||null,size:isTitle?Math.max(13,(cell.size||12)+2):(cell.size||11),after:0})
     +'</w:tc>'});
-  let hTwips=Math.max(280,Math.round(((row.height||20)-7)*20));
+  let hTwips=Math.max(260,Math.round(((row.height||20)-9)*18));
   return '<w:tr><w:trPr><w:trHeight w:val="'+hTwips+'" w:hRule="atLeast"/></w:trPr>'+cellsXml+'</w:tr>'}).join('');
  let borders=['top','left','bottom','right','insideH','insideV']
   .map(b=>'<w:'+b+' w:val="single" w:sz="6" w:space="0" w:color="8EA9DB"/>').join('');
@@ -745,11 +753,12 @@ function wdLines(items){
  return lines.map(l=>({text:xlCellText(l.items),
    h:Math.max(...l.items.map(i=>i.h||10)),
    bold:l.items.some(i=>/bold/i.test(i.font||'')),
+   color:(l.items.find(i=>i.color&&!/^(000000|FFFFFF|111111)$/i.test(i.color))||{}).color||null,
    x:Math.min(...l.items.map(i=>i.x)),x2:Math.max(...l.items.map(i=>i.x+(i.w||0)))})).filter(l=>l.text);
 }
 function buildDocxFiles(pages){
  let landscape=pages.some(p=>p.width>p.height);
- let pgW=landscape?16838:11906,pgH=landscape?11906:16838,margin=540,usable=pgW-margin*2;
+ let pgW=landscape?16838:11906,pgH=landscape?11906:16838,margin=450,usable=pgW-margin*2;
  let body='';
  pages.forEach((page,pi)=>{
   if(pi>0)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
@@ -770,7 +779,7 @@ function buildDocxFiles(pages){
       let prev=paras[paras.length-1];
       if(prev&&!/^[-•❖]/.test(l.text)&&!/[.؟:]$/.test(prev.text))prev.text+=' '+l.text;
       else paras.push({text:l.text,bold:l.bold,h:l.h})});
-     let inner=paras.map(pr=>wdPara(pr.text,{size:11.5,bold:pr.bold||(/^❖/.test(pr.text)&&/؟/.test(pr.text)),after:60})).join('');
+     let inner=paras.map(pr=>wdPara(pr.text,{size:11,bold:pr.bold||(/^❖/.test(pr.text)&&/؟/.test(pr.text)),after:60})).join('');
      let bb=['top','left','bottom','right'].map(b=>'<w:'+b+' w:val="single" w:sz="6" w:space="0" w:color="8EA9DB"/>').join('');
      body+='<w:tbl><w:tblPr><w:tblW w:w="'+usable+'" w:type="dxa"/><w:bidiVisual/><w:tblBorders>'+bb+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="'+usable+'"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="'+usable+'" w:type="dxa"/><w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tcMar></w:tcPr>'+inner+'</w:tc></w:tr></w:tbl>'+wdPara('',{after:80});
     }else seg.push(row)});
@@ -781,10 +790,11 @@ function buildDocxFiles(pages){
    let lines=wdLines(page.items);
    if(!lines.length)body+=wdPara('لا نص قابل للاستخراج في هذه الصفحة.',{align:'center',size:12});
    lines.forEach(l=>{
-    let heading=l.h>=15,centered=heading&&l.text.length<=90;
-    body+=wdPara(l.text,{size:heading?Math.min(18,Math.round(l.h)):12,
+    let heading=l.h>=15&&l.text.length<=60&&!/\d{5,}/.test(l.text)&&(l.bold||l.color||l.h>=17);
+    let centered=heading&&l.x>page.width*0.15&&l.x2<page.width*0.88;
+    body+=wdPara(l.text,{size:heading?Math.min(16,Math.round(l.h*0.9)):Math.max(10.5,Math.min(12.5,l.h*0.78)),
      bold:heading||l.bold,align:centered?'center':'right',
-     color:l.h>=18?'0B63CE':null,after:heading?140:80})});
+     color:l.color||null,after:heading?100:45})});
   }
  });
  let documentXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
