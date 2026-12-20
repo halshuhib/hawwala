@@ -178,7 +178,7 @@ body.drawMode .pageWrap{cursor:crosshair;outline:3px solid #fca5a5}
 #fsZoomLabel{flex:0 0 auto;min-width:54px;text-align:center;font-weight:900;font-size:15px;color:#991b1b;background:#fff7f7;border:1.5px solid #fecaca;border-radius:10px;padding:9px 4px}
 .openFsBtn{background:var(--brand)!important;color:#fff!important}
 </style></head>
-<body><header><p class="logo">حوّلها<span> 📄</span></p><span class="badge" id="quota">جارٍ التحقق من الحساب…</span><span class="badge" id="pendingBadge" style="display:none;background:#dc2626!important;color:#fff!important"></span><button id="installBtn" class="ghost" style="display:none;padding:8px 14px;min-height:42px">📱 تثبيت التطبيق</button><button class="ghost" style="padding:8px 14px;min-height:42px" onclick="document.getElementById('accountCard').scrollIntoView({behavior:'smooth'})">حسابي والاشتراك</button><span class="badge">نسخة 2026-12-20-1</span></header>
+<body><header><p class="logo">حوّلها<span> 📄</span></p><span class="badge" id="quota">جارٍ التحقق من الحساب…</span><span class="badge" id="pendingBadge" style="display:none;background:#dc2626!important;color:#fff!important"></span><button id="installBtn" class="ghost" style="display:none;padding:8px 14px;min-height:42px">📱 تثبيت التطبيق</button><button class="ghost" style="padding:8px 14px;min-height:42px" onclick="document.getElementById('accountCard').scrollIntoView({behavior:'smooth'})">حسابي والاشتراك</button><span class="badge">نسخة 2026-12-20-2</span></header>
 <main>
 <section id="hero"><h1>كل أدوات PDF والملفات في مكان واحد، <b>بخصوصية مطلقة</b></h1><p>حوّل وادمج واضغط وحرّر ملفاتك العربية مباشرة في متصفحك — ملفاتك لا تُرفع إلى أي خادم، وتبقى على جهازك من البداية إلى النهاية.</p><div class="chips"><span>🔒 معالجة محلية في متصفحك</span><span>🎁 5 ملفات مجانية شهرياً</span><span>⭐ اشتراك 5 ريالات شهرياً بلا حد</span><span>📱 يعمل كتطبيق على آيفون</span></div></section>
 <div class="steps" id="steps"><div class="step on">1️⃣ اختيار نوع التحويل</div><div class="step">2️⃣ اختيار الملف</div><div class="step">3️⃣ تحميل الملف</div><div class="step">4️⃣ المعالجة</div><div class="step">5️⃣ التنزيل</div></div>
@@ -333,7 +333,7 @@ function xlBounds(page){
   else if(dy<=0.8&&dx>=8)hy.push([(s.y1+s.y2)/2,dx])});
  let pick=(arr,minLen)=>{if(!arr.length)return[];let cl=xlCluster(arr,1.6),mx=Math.max(...cl.map(c=>c.max));
   return cl.filter(c=>c.max>=Math.max(minLen,mx*0.55)).map(c=>c.v)};
- let xs=pick(vx,35).sort((a,b)=>a-b),ys=pick(hy,60).sort((a,b)=>b-a);
+ let xs=xlCluster(vx,1.6).filter(c=>c.max>=28||c.total>=80).map(c=>c.v).sort((a,b)=>a-b),ys=pick(hy,60).sort((a,b)=>b-a);
  if(xs.length<3||ys.length<3){ /* لا خطوط كافية: حدود من حواف المستطيلات المملوءة */
   let ex=[],ey=[];(page.rects||[]).forEach(r=>{if(r.w>15&&r.h>6&&r.w<page.width*0.98){ex.push([r.x,r.h],[r.x+r.w,r.h]);ey.push([r.y,r.w],[r.y+r.h,r.w])}});
   let rx=xlCluster(ex,1.6).filter(c=>c.n>=3).map(c=>c.v).sort((a,b)=>a-b);
@@ -345,16 +345,18 @@ function xlBounds(page){
 }
 function xlIsArabic(s){return /[\u0600-\u06FF]/.test(s||'')}
 function xlJoinLine(items){
- let ar=items.filter(i=>xlIsArabic(i.s)).length>=items.length/2;
- let sorted=[...items].sort((a,b)=>ar?b.x-a.x:a.x-b.x),out='';
+ let arCh=items.reduce((a,i)=>a+(String(i.s).match(/[\u0600-\u06FF]/g)||[]).length,0),laCh=items.reduce((a,i)=>a+(String(i.s).match(/[A-Za-z]/g)||[]).length,0),ar=arCh>=laCh;
+ let sorted=[...items].sort((a,b)=>ar?b.x-a.x:a.x-b.x),out='',prev=null;
  sorted.forEach(i=>{let t=String(i.s).trim();if(!t)return;
+  let gap=prev?(ar?prev.x-(i.x+(i.w||0)):i.x-(prev.x+(prev.w||0))):99;
   if(!out)out=t;
-  else if(out.endsWith('ـ')||t.startsWith('ـ'))out+=t;
+  else if(out.endsWith('ـ')||t.startsWith('ـ')||(gap<2.5&&t.length<=2&&/[\u0600-\u06FF]$/.test(out)&&/^[\u0600-\u06FF]/.test(t)))out+=t;
   else if(/^[،.:؛%\)\]]/.test(t)||/[\(\[]$/.test(out))out+=t;
-  else out+=' '+t});
+  else out+=' '+t;
+  prev=i});
  return out.replace(/\s+/g,' ').trim();
 }
-function xlFixArabic(s){return String(s||'').normalize('NFKC').replace(/�/g,'').replace(/ـ+/g,'')
+function xlFixArabic(s){return String(s||'').normalize('NFKC').replace(/�/g,'').replace(/ـ+/g,'').replace(/ل{3,}/g,'ل').replace(/([\u0621-\u064A])\1{3,}/g,'$1')
  .replace(/\s+([ً-ٓ])/g,'$1')
  /* روابط لأ/لإ/لآ تخرج من طبقة نص PDF معكوسة: األنظمة، اإلدارة، باإلمارة */
  .replace(/(^|[\sوفبكل])األ/g,'$1الأ').replace(/(^|[\sوفبكل])اإل/g,'$1الإ').replace(/(^|[\sوفبكل])اآل/g,'$1الآ')
@@ -366,12 +368,17 @@ function xlFixArabic(s){return String(s||'').normalize('NFKC').replace(/�/g,''
  .replace(/مالحظات/g,'ملاحظات').replace(/مشكالت/g,'مشكلات')
  .replace(/إطالق/g,'إطلاق').replace(/إغالق/g,'إغلاق').replace(/إعالن/g,'إعلان').replace(/إصالح/g,'إصلاح')
  .replace(/عالقات/g,'علاقات').replace(/الالئحة/g,'اللائحة').replace(/الئحة/g,'اللائحة').replace(/معامالت/g,'معاملات').replace(/ثالثة/g,'ثلاثة').replace(/ال 6 م ف 5 و ض/g,'المفوَّض').replace(/الالئ/g,'اللائ')
- .replace(/صالحيات/g,'صلاحيات').replace(/صالحية/g,'صلاحية').replace(/كالء/g,'كلاء')
+ .replace(/ال\s*م\s*6\s*ف\s*و\s*5?\s*ض/g,'المفوَّض').replace(/ال\s*6\s*مف\s*و\s*ض/g,'المفوَّض').replace(/وف\s*;\s*ق\s*ا/g,'وفقاً').replace(/الالزمة/g,'اللازمة').replace(/لألعمال/g,'للأعمال').replace(/صالحيات/g,'صلاحيات').replace(/صالحية/g,'صلاحية').replace(/كالء/g,'كلاء')
  .replace(/المفَّو ض/g,'المفوَّض').replace(/الُم فَّو ض/g,'المفوَّض')
  .replace(/\uF076/g,'❖').replace(/[\uE000-\uF8FF]/g,'')
  .replace(/\s*ا\s5(?=[\s،.؛:!?؟]|$)/g,'اً')
- .replace(/ألداء/g,'لأداء').replace(/يس\.\sر\sع/g,'يسرّع')
- .replace(/\s+/g,' ').trim()}
+ .replace(/ألداء/g,'لأداء').replace(/يس\.\s*ر\s*ع/g,'يسرّع')
+ .replace(/(^|\s)الستخدام/g,'$1لاستخدام').replace(/(^|\s)فال(?=\s|$)/g,'$1فلا')
+ /* تنوين يخرج حرفًا ورقمًا منفصلين (مرجع ا 5 / تقني 5 ا) وحركات شاردة V */
+ .replace(/ا\s5(?=[\s،.؛:!?؟]|$)/g,'اً').replace(/5\sا(?=[\s،.؛:!?؟]|$)/g,'اً')
+ .replace(/(^|\s)5(?=\s|$)/g,'$1').replace(/(^|\s)[A-Za-z](?=\s|$)/g,'$1')
+ .replace(/"\s+([^\s"]+)\s+"/g,'"$1"').replace(/(^|\s)ت\s+دخل/g,'$1تدخل')
+ .replace(/ال\s*6\s*مف\s*و\s*ض/g,'المفوَّض').replace(/الم\s*6\s*ف\s*و\s*ض/g,'المفوَّض') .replace(/\s+/g,' ').trim()}
 function xlCellText(items){
  if(!items.length)return'';
  let lines=[];[...items].sort((a,b)=>b.cy-a.cy).forEach(i=>{
@@ -393,7 +400,7 @@ function xlMakeCell(v,fill,items,colW){
  let bold=dark||items.some(i=>/bold/i.test(i.font||''));
  let num=/^-?\d+(\.\d+)?$/.test(v)?Number(v):null;
  return{v:num!==null?num:v,fill:fill||null,color:dark?'FFFFFF':null,bold,
-  size:Math.max(10,Math.min(14,Math.round(h*1.5))),
+  size:Math.max(10,Math.min(13,Math.round(h*1.35))),
   align:(v.length<=18||num!==null)?'center':(xlIsArabic(v)?'right':'left')};
 }
 function xlExtractGrid(page){
@@ -412,21 +419,27 @@ function xlExtractGrid(page){
   for(let c=0;c<cols;c++){
    let cx=(xs[c]+xs[c+1])/2,cy=(ys[r]+ys[r+1])/2;
    cells.push(xlMakeCell(texts[c],xlFillAt(page,cx,cy),cellItems[r][c],xs[c+1]-xs[c]))}
-  /* دمج أفقي: مستطيل مملوء يمتد عبر أعمدة ولا نص إلا في جزء منه (عنوان/ترويسة مجموعة) */
-  let merges=[];
+  /* دمج أفقي: أعمدة لا يفصلها خط عمودي فعلي في هذا الصف = خلية واحدة أصلًا */
+  let merges=[],runStart=0;
+  for(let c=1;c<=cols;c++){
+   let hasDiv=false;
+   if(c<cols)hasDiv=(page.segs||[]).some(sg=>Math.abs(sg.x1-sg.x2)<=0.8&&Math.abs((sg.x1+sg.x2)/2-xs[c])<=2.5&&
+    Math.min(Math.max(sg.y1,sg.y2),ys[r])-Math.max(Math.min(sg.y1,sg.y2),ys[r+1])>=(ys[r]-ys[r+1])*0.65);
+   if(c===cols||hasDiv){if(c-1>runStart)merges.push([runStart,c-1]);runStart=c}}
+  merges=cols<=6?merges.filter(m=>texts.slice(m[0],m[1]+1).some(t=>t)):[];
   (page.rects||[]).forEach(rc=>{
    if(rc.y>ys[r+1]+2||rc.y+rc.h<ys[r]-2||(rc.y+rc.h)-(ys[r+1])< (ys[r]-ys[r+1])*0.7)return;
    let c0=xs.findIndex(x=>Math.abs(x-rc.x)<=2.5),c1=xs.findIndex(x=>Math.abs(x-(rc.x+rc.w))<=2.5);
    if(c0<0||c1<=c0+1)return;
    let withText=[];for(let c=c0;c<c1;c++)if(texts[c])withText.push(c);
-   if(withText.length===1||(withText.length>1&&xlLum(rc.fill)<0.45&&withText.length<=Math.ceil((c1-c0)/2)))merges.push([c0,c1-1])});
+   if((withText.length===1||(withText.length>1&&xlLum(rc.fill)<0.45&&withText.length<=Math.ceil((c1-c0)/2)))&&rc.w<page.width*0.98&&!merges.some(m=>c0<=m[1]&&c1-1>=m[0]))merges.push([c0,c1-1])});
   merges.sort((a,b)=>a[0]-b[0]);
   let used=new Set(),finalCells=[];
   for(let c=0;c<cols;c++){
    if(used.has(c)){finalCells.push(null);continue}
    let m=merges.find(m=>m[0]===c&&![...Array(m[1]-m[0]+1).keys()].some(k=>used.has(c+k)));
    if(m){for(let k=m[0];k<=m[1];k++)used.add(k);
-    let parts=cells.slice(m[0],m[1]+1).filter(x=>x.v!=='');let src=parts[parts.length-1]||cells[m[0]];src={...src,v:parts.length>1?parts.map(x=>x.v).reverse().join(' '):src.v};
+    let parts=cells.slice(m[0],m[1]+1).filter(x=>x.v!=='');let src=parts[parts.length-1]||cells[m[0]];let flat=[];for(let k=m[0];k<=m[1];k++)flat.push(...cellItems[r][k]);src={...src,v:flat.length?xlCellText(flat):src.v};
     finalCells.push({...src,span:m[1]-m[0]+1,align:'center'});
     for(let k=m[0]+1;k<=m[1];k++)finalCells.push(null);c=m[1];
    }else finalCells.push(cells[c])}
@@ -626,12 +639,12 @@ async function pdfToExcelBlob(f){
    (نفس كشف Excel)، ونص خارج الجدول فقرات عربية، وإملاء مصحح من xlFixArabic. */
 function wdEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function wdRun(text,opt){opt=opt||{};let sz=Math.round((opt.size||12)*2);
- return '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Tahoma"/><w:rtl/>'
+ return '<w:r><w:rPr><w:rFonts w:ascii="Tahoma" w:hAnsi="Tahoma" w:cs="Tahoma"/><w:rtl/><w:lang w:bidi="ar-SA"/>'
  +(opt.bold?'<w:b/><w:bCs/>':'')+(opt.color?'<w:color w:val="'+opt.color+'"/>':'')
  +'<w:sz w:val="'+sz+'"/><w:szCs w:val="'+sz+'"/></w:rPr>'
  +'<w:t xml:space="preserve">'+wdEsc(text)+'</w:t></w:r>'}
 function wdPara(text,opt){opt=opt||{};let jc=opt.align||'right';
- return '<w:p><w:pPr><w:bidi/><w:jc w:val="'+jc+'"/><w:spacing w:after="'+(opt.after==null?80:opt.after)+'" w:line="300" w:lineRule="auto"/></w:pPr>'
+ return '<w:p><w:pPr><w:bidi/><w:jc w:val="'+jc+'"/><w:spacing w:after="'+(opt.after==null?60:opt.after)+'" w:line="276" w:lineRule="auto"/></w:pPr>'
  +(text?wdRun(text,opt):'')+'</w:p>'}
 function wdTable(grid,usableTwips){
  let cols=grid.colWidths.length,totalW=grid.colWidths.reduce((a,b)=>a+b,0)||1;
@@ -642,15 +655,15 @@ function wdTable(grid,usableTwips){
   row.cells.forEach((cell,ci)=>{
    if(!cell)return; /* null = امتداد خلية مدمجة */
    let span=cell.span||1,w=widths.slice(ci,ci+span).reduce((a,b)=>a+b,0);
-   let isTitle=span>=cols-1&&cols>2;
+   let isTitle=span>=cols&&cols>2;
    cellsXml+='<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'
     +(span>1?'<w:gridSpan w:val="'+span+'"/>':'')
     +(cell.fill?'<w:shd w:val="clear" w:color="auto" w:fill="'+cell.fill+'"/>':'')
-    +'<w:vAlign w:val="center"/><w:tcMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar></w:tcPr>'
+    +'<w:vAlign w:val="center"/><w:tcMar><w:top w:w="20" w:type="dxa"/><w:bottom w:w="20" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar></w:tcPr>'
     +wdPara(String(cell.v==null?'':cell.v),{align:cell.align||'right',bold:!!cell.bold||isTitle,
-      color:cell.color||null,size:isTitle?Math.max(13,(cell.size||12)+2):(cell.size||11),after:20})
+      color:cell.color||null,size:isTitle?Math.max(13,(cell.size||12)+2):(cell.size||11),after:0})
     +'</w:tc>'});
-  let hTwips=Math.max(300,Math.round((row.height||20)*20));
+  let hTwips=Math.max(280,Math.round(((row.height||20)-7)*20));
   return '<w:tr><w:trPr><w:trHeight w:val="'+hTwips+'" w:hRule="atLeast"/></w:trPr>'+cellsXml+'</w:tr>'}).join('');
  let borders=['top','left','bottom','right','insideH','insideV']
   .map(b=>'<w:'+b+' w:val="single" w:sz="6" w:space="0" w:color="8EA9DB"/>').join('');
@@ -671,7 +684,7 @@ function wdLines(items){
 }
 function buildDocxFiles(pages){
  let landscape=pages.some(p=>p.width>p.height);
- let pgW=landscape?16838:11906,pgH=landscape?11906:16838,margin=640,usable=pgW-margin*2;
+ let pgW=landscape?16838:11906,pgH=landscape?11906:16838,margin=540,usable=pgW-margin*2;
  let body='';
  pages.forEach((page,pi)=>{
   if(pi>0)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
@@ -684,7 +697,7 @@ function buildDocxFiles(pages){
    let flush=()=>{if(seg.length){body+=wdTable({colWidths:grid.colWidths,rows:seg},usable);seg=[]}};
    grid.rows.forEach(row=>{
     let txtLen=row.cells.reduce((a,c)=>a+(c?String(c.v||'').length:0),0);
-    if(txtLen>170&&grid.colWidths.length<=3&&row.yTop!=null){
+    if(txtLen>170&&row.yTop!=null&&((row.yTop-row.yBottom)>=55||grid.colWidths.length<=3)){
      flush();
      let its=(page.items||[]).filter(i=>{let cy=i.y+(i.h||8)*0.35;return cy<=row.yTop+2&&cy>=row.yBottom-2});
      let paras=[];
@@ -692,7 +705,9 @@ function buildDocxFiles(pages){
       let prev=paras[paras.length-1];
       if(prev&&!/^[-•❖]/.test(l.text)&&!/[.؟:]$/.test(prev.text))prev.text+=' '+l.text;
       else paras.push({text:l.text,bold:l.bold,h:l.h})});
-     paras.forEach(pr=>{body+=wdPara(pr.text,{size:12,bold:pr.bold,after:100})});
+     let inner=paras.map(pr=>wdPara(pr.text,{size:11.5,bold:pr.bold||(/^❖/.test(pr.text)&&/؟/.test(pr.text)),after:60})).join('');
+     let bb=['top','left','bottom','right'].map(b=>'<w:'+b+' w:val="single" w:sz="6" w:space="0" w:color="8EA9DB"/>').join('');
+     body+='<w:tbl><w:tblPr><w:tblW w:w="'+usable+'" w:type="dxa"/><w:bidiVisual/><w:tblBorders>'+bb+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="'+usable+'"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="'+usable+'" w:type="dxa"/><w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tcMar></w:tcPr>'+inner+'</w:tc></w:tr></w:tbl>'+wdPara('',{after:80});
     }else seg.push(row)});
    flush();
    if(grid.sideItems&&grid.sideItems.length)
