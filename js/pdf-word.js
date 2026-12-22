@@ -303,8 +303,8 @@ function buildDocxFiles(pages){
 
     // 2) إضافة الصور المضمنة (الشعارات/الأختام/الرسوم) كـ regions مستقلة
     (page.embeddedImages||[]).forEach(im=>{
-      // تجاهل الصور التي تقع كليًا داخل جدول (سنُبقي الصور المستقلة واضحة)
-      const insideTable=regions.some(rg=>rg.type==='table'&&im.y>=rg.yBottom-2&&im.y+im.h<=rg.yTop+2);
+      // تجاهل الصور التي تقع كليًا داخل جدول (ما عدا شرائح الإنقاذ البصرية)
+      const insideTable=!im._rescuedBand&&regions.some(rg=>rg.type==='table'&&im.y>=rg.yBottom-2&&im.y+im.h<=rg.yTop+2);
       if(insideTable)return;
       regions.push({type:'image',yTop:im.y+im.h,yBottom:im.y,im});
     });
@@ -312,6 +312,9 @@ function buildDocxFiles(pages){
     // 3) العناصر النصية خارج الجداول → شرائط/عناوين/أعمدة ترويسة/فقرات متدفقة
     const freeItems=(page.items||[]).filter(it=>!usedItems.has(it));
     const lines=wdGroupLines(freeItems);
+    const bodyHs=lines.filter(l=>l.text.length>=25).map(l=>l.h).sort((a,b)=>a-b);
+    const allHs=lines.map(l=>l.h).filter(Boolean).sort((a,b)=>a-b);
+    const medianH=bodyHs.length?bodyHs[Math.floor(bodyHs.length/2)]:(allHs.length?allHs[Math.floor(allHs.length/2)]:11);
 
     // تجميع الأسطر في فقرات أو لافتات ملونة
     lines.forEach(l=>{
@@ -330,9 +333,10 @@ function buildDocxFiles(pages){
       if(!pendingPara)return;
       const p=pendingPara;pendingPara=null;
       const isH=p.isHeading;
+      const basePt=Math.max(9.5,Math.min(12.5,p.h*0.86));
       body+=wdPara(p.text,{
-        style:isH?(p.h>=17?'Heading1':'Heading2'):null,
-        size:isH?Math.min(16,Math.max(12.5,p.h*0.92)):Math.max(9.5,Math.min(12.5,p.h*0.86)),
+        style:isH?(p.h>=medianH*1.45?'Heading1':'Heading2'):null,
+        size:isH?Math.min(16.5,Math.max(12.5,p.h*0.92)):basePt,
         bold:isH||p.bold,
         italic:p.italic,
         color:p.color,
@@ -381,18 +385,24 @@ function buildDocxFiles(pages){
           body+=wdLayoutRow(layoutCols,usableTwips);
           return;
         }
-        const isHeading=!rg.bannerBg&&l.h>=13.5&&l.text.length<=75&&!/\d{5,}/.test(l.text)&&(l.bold||l.color||l.h>=15.5);
+        const isBullet=/^([-•❖▪▸✓]|[٠-٩\d]+[.\-\)])\s*/.test(l.text);
+        const isRescued=!!(l.items&&l.items.some(it=>it._rescued));
+        // لا نعتبر سطر التتمّة (continuation) لفقرة سابقة عنوانًا عريضًا حتى لو كان قصيرًا!
+        const isContinuation=!!(pendingPara&&
+          !pendingPara.isHeading&&!isBullet&&
+          !rg.bannerBg&&!pendingPara.fill&&
+          !pendingPara.rescued&&!isRescued&&
+          Math.abs(pendingPara.lastY-l.y)<=Math.max(20,l.h*2.15)&&
+          Math.abs(pendingPara.h-l.h)<=Math.max(2.0,medianH*0.18)&&
+          !/[.؟!:]$/.test(pendingPara.text)&&
+          pendingPara.text.length<1200);
+        const isHeading=!isContinuation&&!isRescued&&!rg.bannerBg&&!isBullet&&
+          l.text.length<=75&&!/\d{5,}/.test(l.text)&&
+          (l.h>=medianH*1.22||(l.bold&&!/[.،؛]$/.test(l.text)&&l.text.length<=55&&l.h>=medianH*1.06));
         const centered=(isHeading||!!rg.bannerBg)&&l.x>pgW*0.12&&l.x2<pgW*0.88;
         const align=centered?'center':(xlIsArabic(l.text)?'right':'left');
-        const isBullet=/^([-•❖▪▸✓]|[٠-٩\d]+[.\-\)])\s*/.test(l.text);
 
-        if(pendingPara&&
-           !isHeading&&!pendingPara.isHeading&&!isBullet&&
-           !rg.bannerBg&&!pendingPara.fill&&
-           pendingPara.align===align&&
-           Math.abs(pendingPara.lastY-l.y)<=Math.max(18,l.h*1.9)&&
-           !/[.؟!]$/.test(pendingPara.text)&&
-           l.text.length<120&&pendingPara.text.length<600){
+        if(isContinuation&&pendingPara.align===align){
           pendingPara.text+=' '+l.text;
           pendingPara.lastY=l.y;
           return;
@@ -408,6 +418,7 @@ function buildDocxFiles(pages){
           align,
           pdfFont:l.pdfFont,
           isHeading,
+          rescued:isRescued,
           lastY:l.y
         };
       }
@@ -515,13 +526,159 @@ async function pdfToWordOcrBlob(f){
   });
 }
 
+/* تجميع الأسطر المعطوبة فقط داخل شرائح رأسية متجاورة مع تجنّب لمس الأسطر السليمة */
+function _findGarbledBands(page){
+  const items=(page.items||[]).filter(i=>String(i.s||'').trim());
+  if(!items.length)return [];
+  const brokenFonts=new Set((page.quality&&page.quality.brokenFonts)||[]);
+  const rawLines={};
+  items.forEach(it=>{
+    const cy=it.y+(it.h||9)*0.35;
+    const k=Math.round(cy/4);
+    (rawLines[k]=rawLines[k]||[]).push({...it,cy});
+  });
+
+  const lineInfos=Object.values(rawLines).map(li=>{
+    const raw=li.map(x=>String(x.s||'')).join(' ');
+    const joined=xlJoinLine(li);
+    const totalLen=li.reduce((a,x)=>a+String(x.s||'').trim().length,0)||1;
+    const brokenLen=li.reduce((a,x)=>a+(brokenFonts.has(x.fontKey||x.font||'__default__')?String(x.s||'').trim().length:0),0);
+    const fromBrokenFont=(brokenLen/totalLen)>=0.4;
+    const h=Math.max(...li.map(x=>x.h||10));
+    const yTop=Math.max(...li.map(x=>x.y+(x.h||10)*0.95));
+    const yBottom=Math.min(...li.map(x=>x.y-(x.h||10)*0.25));
+    const bad=fromBrokenFont||isGarbledArabicLine(joined,raw);
+    return {items:li,yTop,yBottom,cy:li[0].cy,h,bad,joined};
+  }).sort((a,b)=>b.cy-a.cy);
+
+  const bands=[];
+  let cur=null;
+  lineInfos.forEach((li,idx)=>{
+    if(!li.bad){
+      if(cur){
+        // ضبط حد الشريحة السفلي عند منتصف المسافة مع السطر السليم التالي لتفادي التكرار أو القص
+        cur.nextCleanTop=li.yTop;
+        bands.push(cur);cur=null;
+      }
+      return;
+    }
+    if(!cur){
+      const prevClean=idx>0&&!lineInfos[idx-1].bad?lineInfos[idx-1]:null;
+      cur={yTop:li.yTop,yBottom:li.yBottom,prevCleanBottom:prevClean?prevClean.yBottom:null,nextCleanTop:null,lines:[li],items:[...li.items]};
+    }else if(cur.yBottom-li.yTop<=Math.max(46,li.h*3.8)){
+      cur.yBottom=Math.min(cur.yBottom,li.yBottom);
+      cur.lines.push(li);
+      cur.items.push(...li.items);
+    }else{
+      bands.push(cur);
+      cur={yTop:li.yTop,yBottom:li.yBottom,prevCleanBottom:null,nextCleanTop:null,lines:[li],items:[...li.items]};
+    }
+  });
+  if(cur)bands.push(cur);
+  return bands;
+}
+
+/* إنقاذ الأجزاء المعطوبة تلقائيًا بـ OCR (أو صورة عالية الدقة إن تعذر OCR) مع بقاء الأجزاء السليمة نصًا أصليًا */
+async function _rescueGarbledPages(pages){
+  let rescuedOcrBands=0,rescuedImgBands=0;
+  const targets=pages.filter(p=>p.pdfPage&&p.quality&&(p.quality.status==='partial-garbled'||p.quality.status==='garbled'||p.quality.status==='scanned'));
+  if(!targets.length)return {rescuedOcrBands,rescuedImgBands};
+
+  // تحميل Tesseract مرة واحدة فقط عند اكتشاف خط معطوب فعلًا
+  let ocrReady=false;
+  try{ocrReady=await ensureLibs(['Tesseract']);}catch(_){ocrReady=false;}
+
+  for(let ti=0;ti<targets.length;ti++){
+    const page=targets[ti];
+    const vp=page.pdfPage.getViewport({scale:1});
+    const bands=page.quality.status==='scanned'
+      ?[{yTop:vp.height-8,yBottom:8,prevCleanBottom:null,nextCleanTop:null,lines:[],items:[...page.items]}]
+      :_findGarbledBands(page);
+    if(!bands.length)continue;
+
+    const scale=Math.min(2.6,Math.max(2.0,1900/Math.max(1,vp.width)));
+    let canvas=null;
+    try{canvas=await renderPage(page.pdfPage,scale);}catch(_){continue;}
+    const sx=canvas.width/vp.width,sy=canvas.height/vp.height;
+    const removedSet=new Set();
+    const newItems=[];
+    page.embeddedImages=page.embeddedImages||[];
+
+    for(let bi=0;bi<bands.length;bi++){
+      const b=bands[bi];
+      const padTop=b.prevCleanBottom!=null?Math.max(1,Math.min(10,(b.prevCleanBottom-b.yTop)/2)):10;
+      const padBot=b.nextCleanTop!=null?Math.max(1,Math.min(10,(b.yBottom-b.nextCleanTop)/2)):10;
+      const yTopPt=Math.min(vp.height,b.yTop+padTop);
+      const yBotPt=Math.max(0,b.yBottom-padBot);
+      const cy=Math.max(0,Math.floor((vp.height-yTopPt)*sy));
+      const ch=Math.min(canvas.height-cy,Math.ceil((yTopPt-yBotPt)*sy));
+      if(ch<14)continue;
+
+      const crop=document.createElement('canvas');
+      crop.width=canvas.width;crop.height=ch;
+      const cctx=crop.getContext('2d');
+      cctx.fillStyle='#ffffff';cctx.fillRect(0,0,crop.width,crop.height);
+      cctx.drawImage(canvas,0,cy,canvas.width,ch,0,0,canvas.width,ch);
+
+      setProgress(70+16*(ti+bi/Math.max(1,bands.length))/targets.length,'تصحيح مقطع بخط عربي غير قياسي (OCR)…');
+      await paint();
+
+      let ocrLines=[];
+      if(ocrReady&&window.Tesseract){
+        try{
+          const blob=await new Promise(res=>crop.toBlob(res,'image/png'));
+          const r=await Tesseract.recognize(blob,'ara+eng');
+          ocrLines=String(r&&r.data&&r.data.text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(l=>l.length>=2);
+        }catch(_){ocrLines=[];}
+      }
+
+      // حذف العناصر المعطوبة فقط من هذا الشريط (دون المساس بالنص السليم)
+      b.items.forEach(it=>removedSet.add(it));
+
+      if(ocrLines.length){
+        rescuedOcrBands++;
+        const step=(yTopPt-yBotPt)/Math.max(1,ocrLines.length);
+        const avgH=b.lines.length?Math.max(9.5,Math.min(13,b.lines[0].h*0.92)):11;
+        ocrLines.forEach((txt,idx)=>{
+          const y=yTopPt-step*(idx+0.6);
+          newItems.push({
+            s:txt,x:48,y,w:Math.max(80,vp.width-96),h:avgH,
+            font:'Tahoma',fontKey:'__ocr__',bold:false,italic:false,_rescued:true
+          });
+        });
+      }else{
+        // احتياط فوري: تضمين الشريحة كصورة عالية الدقة بدل عرض حروف مكسورة
+        rescuedImgBands++;
+        const dataUrl=crop.toDataURL('image/png');
+        const bin=atob(dataUrl.split(',')[1]);
+        const bytes=new Uint8Array(bin.length);
+        for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
+        page.embeddedImages.push({
+          x:0,y:yBotPt,w:vp.width,h:(yTopPt-yBotPt),
+          bytes,pxW:crop.width,pxH:crop.height,ext:'png',_rescuedBand:true
+        });
+      }
+    }
+
+    if(removedSet.size){
+      page.items=page.items.filter(it=>!removedSet.has(it)).concat(newItems);
+      page.quality.status='rescued';
+    }
+  }
+
+  // تحرير مراجع PDF لتخفيف الذاكرة على الجوال
+  pages.forEach(p=>{delete p.pdfPage;});
+  return {rescuedOcrBands,rescuedImgBands};
+}
+
 async function pdfToWordBlob(f,mode){
   mode=mode||'smart';
   if(mode==='exact')return {blob:await pdfToWordExactBlob(f),note:''};
   if(mode==='ocr')return {blob:await pdfToWordOcrBlob(f),note:'أُنشئ ملف Word عبر استخراج النص (OCR)؛ يُنصح بمراجعة الإملاء والأرقام.'};
 
-  const pages=await pdfPageData(f,{extractImages:true});
-  setProgress(86,'بناء مستند Word بجداوله وصوره وألوانه');await paint();
+  const pages=await pdfPageData(f,{extractImages:true,keepPageRef:true});
+  const rescue=await _rescueGarbledPages(pages);
+  setProgress(88,'بناء مستند Word بجداوله وصوره وألوانه');await paint();
   const {files,stats}=buildDocxFiles(pages);
   const zip=new JSZip();
   Object.keys(files).forEach(k=>zip.file(k,files[k]));
@@ -532,15 +689,18 @@ async function pdfToWordBlob(f,mode){
   });
 
   const notes=[];
-  if(stats.scannedPages>0){
-    notes.push('تحتوي '+stats.scannedPages+' صفحة على صور ممسوحة بدون نص قابل للاستخراج — للحصول على نص أو تصميم كامل جرّب وضع «تطابق تام للتصميم» أو «OCR».');
+  if(rescue.rescuedOcrBands>0){
+    notes.push('رُصد خط عربي غير قياسي في '+rescue.rescuedOcrBands+' مقطع (أو صفحة ممسوحة)، فتمّت قراءته تلقائيًا عبر OCR لحماية النص من التقطّع مع بقاء الأجزاء السليمة كما هي — راجع الإملاء والأرقام.');
   }
-  if(stats.garbledPages>0){
-    notes.push('رُصدت '+stats.garbledPages+' صفحة بخطوط عربية تفتقد خريطة Unicode قياسية (مما يسبّب تداخل الحروف) — يُنصح بإعادة التحويل بوضع «تطابق تام للتصميم» أو «OCR».');
+  if(rescue.rescuedImgBands>0){
+    notes.push('تعذّر تحميل محرك OCR لإنقاذ '+rescue.rescuedImgBands+' مقطع معطوب، فأُدرجت تلك المقاطع كصور عالية الدقة بدل الحروف المقطّعة.');
+  }
+  if(!rescue.rescuedOcrBands&&!rescue.rescuedImgBands&&stats.scannedPages>0){
+    notes.push('تحتوي '+stats.scannedPages+' صفحة على صور ممسوحة بدون نص قابل للاستخراج — جرّب وضع «تطابق تام للتصميم» أو «OCR».');
   }
   return {blob,note:notes.join(' '),stats};
 }
 
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={wdRun,wdPara,wdTable,wdGroupLines,buildDocxFiles};
+  module.exports={wdRun,wdPara,wdTable,wdGroupLines,buildDocxFiles,_findGarbledBands};
 }

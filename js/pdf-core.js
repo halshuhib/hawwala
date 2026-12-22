@@ -129,6 +129,9 @@ function xlFixArabic(s){
     .replace(/اإل/g,'الإ')
     .replace(/اآل/g,'الآ')
     .replace(/(^|[\sوفبكل])اال(?=[\u0621-\u064A])/g,'$1الا')
+    .replace(/(^|[\s،.؛])لأل(نظم|عمال|جهز|قسام|دار|دوا|هداف|طراف|مور|فراد|شخاص|رقام|سئل|وراق|حوال|نشط|سباب|خطاء|حكام|عضاء|بواب|نواع|ولوي|وضاع|سعار|داء|بحاث|طفال|ماكن|لعاب|خبار|فكار|شيا|وقا)/g,'$1للأ$2')
+    .replace(/(^|[\s،.؛])لإل(دار|مار|لكترون|طلاع|علام|صلاح|طلاق|غلاق|علان|شراف|جابة|ضافة|شارة|عفاء|قرار|جراء|حالة)/g,'$1للإ$2')
+    .replace(/(^|[\s،.؛])لآل(لي|ليات|ثار|خر|راء)/g,'$1للآ$2')
     .replace(/لالست/g,'للاست')
     .replace(/إال(?=[\s،.؛:!?؟)\]]|$)/g,'إلا')
     .replace(/لألعمال/g,'للأعمال')
@@ -337,17 +340,17 @@ function _opColorToHex(opName,args){
   return null;
 }
 
-/* كشف النصوص المعطوبة الناتجة عن خطوط PDF تفتقد خريطة ToUnicode أو صفحات ممسوحة */
-function assessPageQuality(page){
-  const items=(page.items||[]).filter(i=>String(i.s||'').trim());
-  const rawLen=items.reduce((a,i)=>a+String(i.s||'').trim().length,0);
-  if(rawLen<12){
-    const hasImg=(page.images||[]).some(im=>im.w*im.h>page.width*page.height*0.18);
-    return {status:hasImg?'scanned':'empty',garbledRatio:0,chars:rawLen};
-  }
-  let bad=0,total=0,arWords=0,singleAr=0;
-  const lineText=items.map(i=>String(i.s||'')).join(' ');
-  for(const ch of lineText){
+/* كشف الأسطر العربية المعطوبة الناتجة عن خطوط PDF تفتقد ToUnicode سليمًا
+   حتى لو كانت الحروف الناتجة حروفًا عربية صالحة (مثل ما يظهر في الخطابات الرسمية:
+   تاء مربوطة/ألف مقصورة وسط الكلمة، تكرار لامات مفرط "للل"، أو حروف مقطّعة عشوائيًا). */
+function isGarbledArabicLine(text,rawStr){
+  const s=String(text||'').trim();
+  if(!s||s.length<4)return false;
+  const raw=String(rawStr!=null?rawStr:s);
+
+  // 1) محارف استبدال أو استخدام خاص غير معرّفة
+  let bad=0,total=0;
+  for(const ch of raw){
     if(/\s/.test(ch))continue;
     total++;
     const cp=ch.codePointAt(0);
@@ -355,19 +358,117 @@ function assessPageQuality(page){
       bad++;
     }
   }
-  const tokens=lineText.split(/\s+/).filter(Boolean);
-  tokens.forEach(t=>{
-    if(_AR_BASIC.test(t)){
-      if(t.length===1)singleAr++;
-      else arWords++;
+  if(total>=4&&(bad/total>0.06||bad>=3))return true;
+
+  // 2) إشارات تلف إملائي مستحيلة في العربية السليمة
+  const bare=s.replace(/[\u064B-\u065F\u0670]/g,'');
+  const arMatches=bare.match(/[\u0621-\u064A]/g)||[];
+  const arCount=arMatches.length;
+  if(arCount<5)return false;
+
+  const words=bare.split(/[\s،.:؛!?؟()\[\]«»"'،\-–—\/•❖▪]+/).filter(Boolean);
+  let score=0;
+
+  // التاء المربوطة أو الألف المقصورة في بداية أو وسط الكلمة (مستحيل في العربية المنطقية)
+  let impossiblePos=0;
+  for(const w of words){
+    if(w.length<2||!_AR_BASIC.test(w))continue;
+    if(/^ة[\u0621-\u064A]/.test(w)||/[\u0621-\u064A]ة[\u0621-\u064A]/.test(w))impossiblePos++;
+    if(/^ى[\u0621-\u064A]/.test(w)||/[\u0621-\u064A]ى[\u0621-\u064A]{2,}/.test(w))impossiblePos++;
+    // تكرار 3 لامات أو أكثر متتالية (مثل ملللكت / نجللل / تمللل / تللصتختة)
+    if(/ل{3,}/.test(w))score+=2;
+    // نمط همزة ملتصقة بتاء مربوطة مثل "أة" منفردة أو داخل خط معطوب
+    if(/^(?:أة|إة|آة)$/.test(w))score+=2;
+  }
+  if(impossiblePos>=2)score+=4;
+  else if(impossiblePos===1&&arCount>=14)score+=2;
+
+  // كثافة حرف اللام (في العربية السليمة ~10-16%، وفي الخطوط المعطوبة تقفز فوق 25%)
+  const lamCount=(bare.match(/ل/g)||[]).length;
+  const lamRatio=lamCount/arCount;
+  if(arCount>=18&&lamRatio>=0.26)score+=3;
+  else if(arCount>=30&&lamRatio>=0.23)score+=2;
+
+  // تتابع عدة أحرف عربية منفردة مقطعة، أو ظهور تاء مربوطة/ألف مقصورة منفردة تمامًا (مستحيل في العربية السليمة)
+  const arTokens=words.filter(w=>_AR_BASIC.test(w));
+  const standaloneEndForm=arTokens.filter(w=>/^[ةى]$/.test(w)).length;
+  if(standaloneEndForm>=1)score+=2;
+  const singleAr=arTokens.filter(w=>w.length===1).length;
+  const singleNonWaw=arTokens.filter(w=>w.length===1&&w!=='و').length;
+  if(singleAr>=4&&(singleAr/Math.max(1,arTokens.length))>=0.32)score+=3;
+  else if(singleNonWaw>=2&&(singleNonWaw/Math.max(1,arTokens.length))>=0.28)score+=2;
+  else if(singleAr>=3&&arTokens.length<=6)score+=2;
+
+  // وجود "ل" متبوعة بألف في نهاية عدة كلمات (مثل معكوس "ال" متكررة)
+  const badLaEnd=arTokens.filter(w=>w.length>=4&&/[\u0621-\u064A]لا$/.test(w)&&!/(قال|مال|حال|جال|مجال|سؤال|فعال|كمال|جمال|شمال|مقال|اتصال|أعمال|رجال|إرسال|استقبال|خلال|احتمال|انتقال|استكمال|مثال|استغلال|احتلال|استقلال|أطفال|أبطال|أشكال|أفعال|أقوال|أموال|أحوال|جبال|رمال|حبال|ظلال|هلال|بلال|طلال|دلال|جلال|أولا|فعلا|مثلا|كاملا|قليلا|طويلا|عاجلا|آجلا|شاملا|متواصلا)$/.test(w)).length;
+  if(badLaEnd>=2)score+=2;
+
+  return score>=3;
+}
+
+/* تحديد الخطوط المعطوبة داخل الصفحة (فإن تعطب خط واحد في جزء من الخطاب يُرصد بدقة دون المساس بالنص السليم) */
+function detectBrokenFonts(items){
+  const byFont={};
+  (items||[]).forEach(it=>{
+    const s=String(it.s||'').trim();
+    if(!s)return;
+    const fk=it.fontKey||it.font||'__default__';
+    if(!byFont[fk])byFont[fk]={lines:{},totalChars:0};
+    const yKey=Math.round((it.y+(it.h||9)*0.35)/4);
+    (byFont[fk].lines[yKey]=byFont[fk].lines[yKey]||[]).push(it);
+    byFont[fk].totalChars+=s.length;
+  });
+
+  const broken=new Set();
+  Object.keys(byFont).forEach(fk=>{
+    const entry=byFont[fk];
+    const lineKeys=Object.keys(entry.lines);
+    let badLines=0,okLines=0,badChars=0;
+    lineKeys.forEach(k=>{
+      const lItems=entry.lines[k];
+      const raw=lItems.map(i=>String(i.s||'')).join(' ');
+      const joined=xlJoinLine(lItems);
+      const lChars=joined.length;
+      if(lChars<6)return;
+      if(isGarbledArabicLine(joined,raw)){badLines++;badChars+=lChars;}
+      else okLines++;
+    });
+    const ratio=entry.totalChars?badChars/entry.totalChars:0;
+    if((badLines>=2&&badLines>=okLines*0.5)||(badLines>=1&&okLines===0&&ratio>=0.35)||ratio>=0.45){
+      broken.add(fk);
     }
   });
-  const ratio=total?bad/total:0;
-  const fragmented=singleAr>18&&singleAr>(arWords*1.6);
-  if(ratio>0.06||fragmented){
-    return {status:'garbled',garbledRatio:ratio,chars:rawLen,fragmented};
+  return broken;
+}
+
+/* كشف النصوص المعطوبة الناتجة عن خطوط PDF تفتقد خريطة ToUnicode أو صفحات ممسوحة */
+function assessPageQuality(page){
+  const items=(page.items||[]).filter(i=>String(i.s||'').trim());
+  const rawLen=items.reduce((a,i)=>a+String(i.s||'').trim().length,0);
+  if(rawLen<12){
+    const hasImg=(page.images||[]).some(im=>im.w*im.h>page.width*page.height*0.18);
+    return {status:hasImg?'scanned':'empty',garbledRatio:0,chars:rawLen,brokenFonts:[]};
   }
-  return {status:'ok',garbledRatio:ratio,chars:rawLen};
+  const brokenFonts=[...detectBrokenFonts(items)];
+  // حساب نسبة الأسطر المعطوبة على مستوى الصفحة
+  const lines={};
+  items.forEach(i=>{const k=Math.round((i.y+(i.h||9)*0.35)/4);(lines[k]=lines[k]||[]).push(i);});
+  let badLines=0,checkedLines=0;
+  Object.values(lines).forEach(li=>{
+    const raw=li.map(x=>String(x.s||'')).join(' ');
+    const joined=xlJoinLine(li);
+    if(joined.length<6)return;
+    checkedLines++;
+    if(isGarbledArabicLine(joined,raw))badLines++;
+  });
+  const ratio=checkedLines?badLines/checkedLines:0;
+  if(ratio>=0.6){
+    return {status:'garbled',garbledRatio:ratio,chars:rawLen,brokenFonts};
+  }
+  if(badLines>0||brokenFonts.length>0){
+    return {status:'partial-garbled',garbledRatio:ratio,chars:rawLen,brokenFonts,badLines};
+  }
+  return {status:'ok',garbledRatio:0,chars:rawLen,brokenFonts:[]};
 }
 
 async function pdfDoc(f){
@@ -584,11 +685,12 @@ async function pdfPageData(f,opts){
       }catch(_){pObj.embeddedImages=[];}
     }
 
+    if(opts.keepPageRef)pObj.pdfPage=page;
     pages.push(pObj);
   }
   return pages;
 }
 
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={xlIsArabic,xlFixArabic,xlJoinLine,assessPageQuality,_isVisualOrderArabic,_reverseArabicVisual,_opColorToHex};
+  module.exports={xlIsArabic,xlFixArabic,xlJoinLine,isGarbledArabicLine,detectBrokenFonts,assessPageQuality,_isVisualOrderArabic,_reverseArabicVisual,_opColorToHex};
 }

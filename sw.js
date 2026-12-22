@@ -1,5 +1,5 @@
-const CACHE = 'hawwala-v8';
-const CDN_CACHE = 'hawwala-cdn-v8';
+const CACHE = 'hawwala-v9';
+const CDN_CACHE = 'hawwala-cdn-v9';
 
 const LOCAL_ASSETS = [
   './',

@@ -260,3 +260,72 @@ test('buildDocxFiles detects vertical merges (vMerge) when interior horizontal l
   assert.ok(xml.includes('<w:vMerge w:val="restart"/>'), 'restart tag emitted');
   assert.ok(xml.includes('<w:vMerge/>'), 'continue tag emitted');
 });
+
+test('xlFixArabic fixes لألنظمة and لإلدارة without corrupting unrelated words like لألم', () => {
+  assert.equal(M.xlFixArabic('الاستخدام الصحيح لألنظمة'), 'الاستخدام الصحيح للأنظمة');
+  assert.equal(M.xlFixArabic('الرفع لإلدارة العامة'), 'الرفع للإدارة العامة');
+  assert.equal(M.xlFixArabic('علاج لألم الظهر'), 'علاج لألم الظهر');
+});
+
+test('isGarbledArabicLine & assessPageQuality separate clean top from broken bottom section', () => {
+  const cleanTop = [
+    '- الإشراف على نظام الشؤون الإدارية والمالية "موارد" ونظام الرسائل النصية',
+    'ومعالجة الملاحظات وتطويرهما.',
+    '- اختبار الأنظمة قبل إطلاقها وبعد تحديثها للتحقق من جاهزيتها للعمل',
+    '- دعم المستخدمين وتوجيههم للاستخدام الصحيح للأنظمة، والرد على الاستفسارات',
+    '- التدريب على استخدام الأنظمة كنظام "موارد" و"تسهيل" و"الرسائل النصية"'
+  ];
+  for (const line of cleanTop) {
+    assert.equal(M.isGarbledArabicLine(line), false, 'must NOT flag clean Arabic: ' + line);
+  }
+
+  const brokenBottom = [
+    'هلل لللك ملللكت أسلتتم فلل جلللك لعملا أة سللت نجللل أل مللر أة ع تمللل ممللر كللة لتل',
+    'لامرعمل رحنا عنس ة تيكامل ترسفتسلا لقر تةقرعجتم ترص مكختسملل طسيم م كختس لكأ',
+    'للفتنة ام كلل ة تكللتل للم تللصتختة ا لية تأ للف مكختللليملا للصت لة كلل فل للم بلأ م كختل',
+    'حجقك الستخك م م أة مت.',
+    'مؤتمتلل بولك كرملا للمللة طن ة لمق ملل برلمنطقلا ل ملل لطلل تتللي التجل'
+  ];
+  for (const line of brokenBottom) {
+    assert.equal(M.isGarbledArabicLine(line), true, 'MUST flag garbled Arabic: ' + line);
+  }
+
+  // محاكاة صفحة خطاب حقيقية: الجزء العلوي خط سليم (F1)، الجزء السفلي خط معطوب (F2)
+  const items = [
+    ...cleanTop.map((s, i) => ({ s, x: 60, y: 760 - i * 24, w: 480, h: 14, fontKey: 'F1' })),
+    ...brokenBottom.map((s, i) => ({ s, x: 60, y: 500 - i * 22, w: 480, h: 13, fontKey: 'F2' })),
+    { s: 'ذكتهر.', x: 460, y: 390, w: 50, h: 13, fontKey: 'F2' } // سطر قصير بنفس الخط المعطوب
+  ];
+  const page = { width: 595, height: 842, items, segs: [], rects: [], images: [] };
+  page.quality = M.assessPageQuality(page);
+  assert.equal(page.quality.status, 'partial-garbled');
+  assert.ok(page.quality.brokenFonts.includes('F2'), 'F2 detected as broken');
+  assert.ok(!page.quality.brokenFonts.includes('F1'), 'F1 stays healthy');
+
+  const bands = M._findGarbledBands(page);
+  assert.equal(bands.length, 1, 'bottom broken lines merged into 1 single rescue band');
+  assert.ok(bands[0].items.some(it => it.s === 'ذكتهر.'), 'short broken-font line included in rescue band');
+  assert.ok(!bands[0].items.some(it => it.fontKey === 'F1'), 'clean top lines NEVER touched');
+});
+
+test('buildDocxFiles merges wrapped continuation line into normal body paragraph without false Heading2', () => {
+  const page = {
+    width: 595,
+    height: 842,
+    segs: [],
+    rects: [],
+    embeddedImages: [],
+    quality: { status: 'ok', brokenFonts: [] },
+    items: [
+      { s: '- الإشراف على نظام الشؤون الإدارية والمالية موارد ونظام الرسائل النصية', x: 60, y: 700, w: 470, h: 15, font: 'Tahoma', bold: false },
+      { s: 'ومعالجة الملاحظات وتطويرهما.', x: 320, y: 678, w: 210, h: 15, font: 'Tahoma', bold: false },
+      { s: '- اختبار الأنظمة قبل إطلاقها وبعد تحديثها للتحقق من جاهزيتها للعمل', x: 60, y: 650, w: 470, h: 15, font: 'Tahoma', bold: false },
+      { s: 'الملاحظات ومتابعة إغلاقها.', x: 340, y: 628, w: 190, h: 15, font: 'Tahoma', bold: false }
+    ]
+  };
+  const { files } = M.buildDocxFiles([page]);
+  const xml = files['word/document.xml'];
+  assert.ok(!xml.includes('Heading2'), 'wrapped continuation lines must NOT become Heading2');
+  assert.ok(!xml.includes('<w:b/>'), 'normal non-bold wrapped lines must NOT turn bold');
+  assert.ok(xml.includes('ونظام الرسائل النصية ومعالجة الملاحظات وتطويرهما.'), 'wrapped line merged cleanly into same paragraph');
+});
