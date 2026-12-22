@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// قواعد أمان Firestore لبوابة حوّلها — انسخها إلى Firebase Console > Firestore > Rules
+// تمنع المشتركين من تزوير تاريخ الاشتراك أو تصفير الرصيد المجاني أو قراءة طلبات غيرهم.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'halshuhiyb@gmail.com';
+    }
+
+    // إعدادات الاشتراك والدفع العامة (قراءة للجميع، تعديل للمسؤول فقط)
+    match /converterSettings/public {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ملفات المستخدمين
+    match /converterUsers/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+
+      // الإنشاء الأول للمشترك بدون صلاحية اشتراك مفعّلة
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.subscriptionUntil == null
+        && request.resource.data.freeUsed == 0
+        && request.resource.data.email == request.auth.token.email;
+
+      // المسؤول يعدّل أي حقل؛ المشترك مسموح له فقط بزيادة عداد الاستخدام الشهري (+1) أو إعادة ضبطه في شهر جديد
+      allow update: if isAdmin() || (
+        isSignedIn() && request.auth.uid == uid
+        && request.resource.data.subscriptionUntil == resource.data.subscriptionUntil
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.freeUsed is int
+        && (
+          (request.resource.data.freeUsedMonth == resource.data.freeUsedMonth
+            && request.resource.data.freeUsed == resource.data.freeUsed + 1)
+          ||
+          (request.resource.data.freeUsedMonth != resource.data.freeUsedMonth
+            && request.resource.data.freeUsed == 1)
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // طلبات تأكيد التحويل
+    match /converterPayments/{paymentId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 0;
+
+      allow update, delete: if isAdmin();
+    }
+  }
+}
